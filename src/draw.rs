@@ -2917,6 +2917,20 @@ pub fn draw_modal_card(g: &mut Game) {
         .opts
         .iter()
         .any(|o| crate::game::CHECK_SPECIALS.contains(&o.1.special));
+    // v1.16.54 演出包㉟ special80 朱点回访·朱点浮现门控采样（照㉙ card_ask 同构
+    // 先例）：opts 静态扫描 special==80（检定窗 80=395 朱点回访唯一接线——
+    // build_event 395 臂 e1.special=80 与 apply_eff 80 臂全仓唯一，v11667 已钉
+    // 395 检定特征旁证勿重钉）；勿复用 card_check——CHECK_SPECIALS 全 13 项会
+    // 令全检定族亮朱点语义错；勿复用 card_ask——单扫 special==79 闸不住 80（照
+    // 勘察三门控裁决）。零新会话态复用 modal_anim 入场计时（照⑭零新状态先例）
+    let card_zhu = g
+        .rmodal
+        .as_ref()
+        .or(g.modal.as_ref())
+        .unwrap()
+        .opts
+        .iter()
+        .any(|o| o.1.special == 80);
     // v1.16.46 演出包⑲ 破境金辉氛围层：暗幕上卡体下全屏金辉（brk 门控=天劫/破境
     // 两路统一置位 game.rs:3420「天劫/破境两路同点」）；brk_veil_a(k) 三角包络
     // 峰值 α=0.08，稳态 modal_anim==0 → k=0 → α=0 → 早退不落像素逐比特恒等；
@@ -3158,6 +3172,19 @@ pub fn draw_modal_card(g: &mut Game) {
             draw_rectangle_lines(340.0, cy + dy, 600.0, if tall { 440.0 } else { 400.0 }, 2.5, fade(ec, card_a));
         }
         txt_c(title, V_W * 0.5, cy + 28.0 + dy, 24, fade(C_GOLD, card_a));
+        // v1.16.54 演出包㉟ special80 朱点回访·朱点浮现：题尾朱点浮现（门控
+        // card_zhu 单扫 special==80；395 朱点回访 actor=None 恒普通版式、题尾
+        // 712..736 缝位空置——与链段徽标 (736,cy+13+dy) 左缘相邻不相交）。k=
+        // modal_anim/0.18 走 brk_veil_a 共用包络（与卡体入场同窗不另起计时），
+        // 峰值 α≤0.5/0.35，稳态 modal_anim==0 → brk_veil_a(0)=0 早退不落像素
+        // 逐比特恒等；全域卡内 (340..940)；纯矩形零分配零新字形
+        if card_zhu {
+            let za = brk_veil_a((g.modal_anim / 0.18).clamp(0.0, 1.0));
+            if za > 0.0 {
+                draw_rectangle(713.0, cy + 18.0 + dy, 6.0, 6.0, fade(C_ZHU, 0.5 * za));
+                draw_rectangle_lines(709.0, cy + 14.0 + dy, 14.0, 14.0, 1.0, fade(C_ZHU, 0.35 * za));
+            }
+        }
         // v1.16.7 链段阶段徽标：标题右侧（x=736..804），与暂避钮（820, cy+14）不交
         // v1.16.38 单3 剧情演出包⑩：普通版式链段/类目徽标+场景行同款挂 art_a
         //（照 meeting 版式 ⑩ 注，两版式对称同改勿半改）
@@ -3299,6 +3326,17 @@ pub fn draw_modal_card(g: &mut Game) {
         // 1.0——稳态逐像素不变红线；终战 4 钮 i≤3 恰收敛，事件卡 opts ≤3 同款）。
         // 命中不乘 α（动画期照常可点，卡体入场期本就随卡体偏移，口径沿用）。
         let btn_a = ((((0.18 - g.modal_anim) - 0.06) - i as f32 * 0.03) / 0.03).clamp(0.0, 1.0);
+        // v1.16.54 UX 沉浸批·按钮花样延伸：special80 检定臂选项钮朱点标记（零
+        // 状态静态——勘察六提名：检定窗入场结束后无静态身份标记；card_zhu 卡的
+        // accent 钮（判定含 card_check 特检臂款）左缘 6×6 朱点常驻，与㉟ 题尾朱
+        // 点同形呼应 C_ZHU 同源；勿挂 modal_anim 脉冲防与㉛钮缘环同窗双脉冲，α
+        // 挂既有 btn_a 随钮入场（label 居中渲染 x+w*0.5，左缘 x+14 与短 label
+        // 文字净空充足）；稳态不变式=非检定卡/非 accent 钮零像素、检定卡 accent
+        // 钮标记为常驻静态新增像素；helper 外绘制不随 press 2px 位移照头注先例
+        // 留档；勿动㉙卡缘环/㉛钮缘环）
+        if card_zhu && accent {
+            draw_rectangle(bx + 14.0, by + bhh * 0.5 - 3.0, 6.0, 6.0, fade(C_ZHU, btn_a));
+        }
         if button_a_accent(bx, by, bw, bhh, label, Some(descs[i].1.as_str()), true, accent, btn_a) {
             picked = Some(i);
         }
@@ -3906,6 +3944,19 @@ fn draw_shop(g: &mut Game) {
                     Color::from_rgba(36, 28, 58, 180)
                 },
             );
+            // v1.16.54 演出包㊱ 坊市藏经阁购得·金光符纸：购得功法成交后当前修
+            // 习行 960×58 行盒金缘脉冲一次——共用 brk_veil_a 包络（单行无错峰，
+            // 与㉕ 六行错峰三异之二；cur=tech==idx 既有采样复用零新索引态）。
+            // tech_ping==0 → tp_a=0 早退不落像素，稳态逐像素不变；α≤0.10 较㉕
+            // 下划线 0.12 降档（盒缘环体全周较单线醒目）；盒缘 160,y-12,960,58
+            // 与实绘底色矩形同源，描边画于底色后文字前不盖字形；确认态钮
+            // 150×40@970 后绘盖缘、0.9s 时窗与钮同屏无叠画冲突（勘察三备忘录
+            // 留档）
+            let tp_a = 0.10
+                * brk_veil_a((g.tech_ping / crate::game::TECH_PING_T).clamp(0.0, 1.0));
+            if tp_a > 0.0 && cur {
+                draw_rectangle_lines(160.0, y - 12.0, 960.0, 58.0, 1.5, fade(C_GOLD, tp_a));
+            }
             txt(&format!("《{}》", t.name()), 180.0, y + 4.0, 18, C_GOLD);
             txt(
                 &evf(2616, &[&(crate::data::Fmt1(t.mult)) as &dyn core::fmt::Display, &(crate::data::Fmt1(t.pow)) as &dyn core::fmt::Display])/* 原文：修炼×{}  战力×{} */,
@@ -6951,5 +7002,167 @@ mod v11668_perform_pins {
             2,
             "toggle 呼吸段几何恰 2（音乐/音效）"
         );
+    }
+}
+
+// ================= v1.16.54 演出包㉟㊱+按钮花样延伸钉测 =================
+// 模组名注：v11645..v11670 全链占用（占用链见 v11658/v11660/v11663/v11665/
+// v11666/v11668 头注；v11670 已被 v11670_seg27_tests（game.rs，段二十七扩池批
+// 施工单二）占用——勘察三提名时的「顺延 v11670」基于其勘察时点（六单串行施
+// 工单二先落库），本批按占用链纪律实际顺延 v11671，内容版本以本头注 v1.16.54
+// 为准（占用链纪律照 v11654/v11668 头注款）。钉面：①㊱A tech_ping 四件套（常
+// 量/字段/置值/递减口恰 1）+位点序（set>l.tech 特有锚）+消费口恰 1+save.rs 双
+// 名零引用+㉕ 契约不动旁证（market_ping 置值恰 1）②㉟ card_zhu 门控串恰 1+
+// C_ZHU 独立色位声明恰 1/C_ZHU fade 消费恰 3（㉟ 标题两处+按钮花样延伸一处——
+// 勘察三提名时钮标记未定稿预估恰 2，随批实做三处注明缘由；头注措辞避开钉面
+// 子串防自指照 v11659 头注纪律）+save.rs 双名零引用
+// ③按钮花样朱点标记串恰 1+㉙ card_ask 契约不动旁证④brk_veil_a 两端稳态复断
+// 言照 v11668 款。
+#[cfg(test)]
+mod v11671_perform_pins {
+    use super::*;
+
+    fn prod_of(fname: &str) -> String {
+        let root = env!("CARGO_MANIFEST_DIR");
+        let src = std::fs::read_to_string(std::path::Path::new(root).join("src").join(fname))
+            .unwrap_or_else(|e| panic!("读 src/{} 失败：{}", fname, e));
+        // 行首 #[cfg(test)] 起至行首顶格 } 止滤测试区（照 press_sink prod 款）
+        let mut out = String::new();
+        let mut skip = false;
+        for line in src.lines() {
+            if line.starts_with("#[cfg(test)]") {
+                skip = true;
+                continue;
+            }
+            if skip {
+                if line == "}" {
+                    skip = false;
+                }
+                continue;
+            }
+            out.push_str(line);
+            out.push('\n');
+        }
+        out
+    }
+
+    // ── ㊱A 坊市藏经阁购得·金光符纸契约链（照 v11665 market_ping_static_pins 款） ──
+    #[test]
+    fn tech_ping_static_pins() {
+        let game_p = prod_of("game.rs");
+        assert_eq!(
+            game_p.matches("pub const TECH_PING_T: f32 = 0.9;").count(),
+            1,
+            "㊱ 常量恰 1（照 ㉕ MARKET_PING_T 款带窗长头注）"
+        );
+        assert_eq!(game_p.matches("pub tech_ping: f32,").count(), 1, "㊱ 字段恰 1");
+        let set_needle = "self.tech_ping = crate::game::TECH_PING_T;";
+        assert_eq!(
+            game_p.matches(set_needle).count(),
+            1,
+            "㊱ 置值口恰 1（buy_tech 成功段单口）"
+        );
+        let early_at = game_p
+            .find("l.tech = idx;")
+            .expect("㊱ buy_tech 成交习得行在位（全文件恰 1——52. tech 习得唯一写点）");
+        assert_eq!(
+            game_p.matches("l.tech = idx;").count(),
+            1,
+            "㊱ early 锚自身恰 1（防后人加第二习得写点使位点序失守）"
+        );
+        let set_at = game_p.find(set_needle).expect("㊱ 置值行在位");
+        assert!(
+            set_at > early_at,
+            "㊱ 位点序：置值须在成交处理链（灵石不足/已超越两早退之后的成交段）之后（照 ㉕ set>early 款防挪外层）"
+        );
+        let draw_p = prod_of("draw.rs");
+        assert_eq!(
+            draw_p
+                .matches("g.tech_ping / crate::game::TECH_PING_T")
+                .count(),
+            1,
+            "㊱ 消费口恰 1（藏经阁当前修习行盒缘脉冲）"
+        );
+        let main_p = prod_of("main.rs");
+        assert_eq!(
+            main_p.matches("if g.tech_ping > 0.0 {").count(),
+            1,
+            "㊱ 递减口恰 1（主循环 tech_ping 块）"
+        );
+        let save_p = prod_of("save.rs");
+        assert_eq!(
+            save_p.matches("tech_ping").count(),
+            0,
+            "㊱ 会话态不进存档（save.rs 零引用——tech_ping）"
+        );
+        assert_eq!(
+            save_p.matches("TECH_PING_T").count(),
+            0,
+            "㊱ 会话态不进存档（save.rs 零引用——TECH_PING_T）"
+        );
+        // ㉕ 契约不动旁证（market_ping 置值恰 1 复钉——v11665 七钉主面不重复）
+        assert_eq!(
+            game_p.matches("self.market_ping = crate::game::MARKET_PING_T;").count(),
+            1,
+            "㊱ ㉕ 契约不动旁证（market_ping 置值恰 1）"
+        );
+    }
+
+    // ── ㉟ special80 朱点回访·朱点浮现 + 按钮花样延伸静态钉 ──
+    #[test]
+    fn zhu_emerge_pins() {
+        let draw_p = prod_of("draw.rs");
+        let game_p = prod_of("game.rs");
+        let save_p = prod_of("save.rs");
+        // card_zhu 门控串恰 1（照㉙ card_ask 同构；单扫 special==80 勿复用
+        // card_check/card_ask——勘察三门控裁决）
+        assert_eq!(
+            draw_p.matches("let card_zhu = g").count(),
+            1,
+            "㉟ card_zhu 门控采样恰 1"
+        );
+        assert_eq!(
+            draw_p.matches(".any(|o| o.1.special == 80)").count(),
+            1,
+            "㉟ special==80 扫描恰 1（395 朱点回访唯一接线）"
+        );
+        // C_ZHU 新色单源：声明恰 1/消费恰 3（㉟ 标题朱点主体+外环两处+按钮花
+        // 样延伸钮标记一处——勘察三预估恰 2 时钮标记未定稿，随批实做三处）
+        assert_eq!(
+            game_p.matches("pub const C_ZHU: Color").count(),
+            1,
+            "C_ZHU 色表定义恰 1（独立色位单源）"
+        );
+        assert_eq!(
+            draw_p.matches("fade(C_ZHU,").count(),
+            3,
+            "C_ZHU 消费恰 3（标题两处+钮标记一处随批注明）"
+        );
+        // save.rs 零引用（零新会话态——复用 modal_anim；色位不入存档）
+        assert_eq!(
+            save_p.matches("card_zhu").count(),
+            0,
+            "save.rs 零引用（㉟ 无新字段）"
+        );
+        assert_eq!(
+            save_p.matches("C_ZHU").count(),
+            0,
+            "save.rs 零引用（㉟ 无新色位入档）"
+        );
+        // 按钮花样延伸：朱点标记串恰 1（零状态静态，勿挂 modal_anim 脉冲）
+        assert_eq!(
+            draw_p.matches("if card_zhu && accent {").count(),
+            1,
+            "检定臂选项钮朱点标记恰 1（按钮花样延伸）"
+        );
+        // ㉙ 契约不动旁证（card_ask 采样恰 1——special==79 门防后人并写）
+        assert_eq!(
+            draw_p.matches("let card_ask = g").count(),
+            1,
+            "㉙ card_ask 契约不动旁证（恰 1）"
+        );
+        // 两端稳态复断言（照 v11668 款——brk_veil_a 三角包络契约不破）
+        assert_eq!(brk_veil_a(0.0), 0.0, "brk_veil_a(0)=0 稳态");
+        assert_eq!(brk_veil_a(1.0), 0.0, "brk_veil_a(1)=0 稳态");
     }
 }

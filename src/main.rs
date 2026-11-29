@@ -761,6 +761,12 @@ async fn main() {
         if g.market_ping > 0.0 {
             g.market_ping = (g.market_ping - dt).max(0.0);
         }
+        // 演出包㊱ 坊市藏经阁购得·金光符纸计时递减（会话态，draw_shop 藏经阁
+        // 当前修习行盒缘脉冲共用包络消费），照 market_ping 主循环先例——0.9s
+        // 一次性自灭
+        if g.tech_ping > 0.0 {
+            g.tech_ping = (g.tech_ping - dt).max(0.0);
+        }
         // 演出包㉖ 远征启程·霞光启幡计时递减（会话态，draw_world 地图画布霞光
         // 横线竖扫共用包络消费），照 qi_breath 主循环先例——1.2s 一次性自灭
         if g.exp_depart > 0.0 {

@@ -242,6 +242,13 @@ BRIEF25_BASE_MANIFEST = 2914
 # len25 改差兑现（EV_SEG25−EV_SEG24）/EV_SEG26=398 快照预建同批登记）
 NAME26_BASE_MANIFEST = 2926
 BRIEF26_BASE_MANIFEST = 2929
+# v1.16.54 段二十七扩池起：段二十六（3 条）满员后新批连号追加为段二十七（3 条：名
+# 2943..=2945/简 2946..=2948，真相源手写连号段先于正文——本批三卡全散件无检定卡
+# 无副标手写行（special81 检定窗 80 后第一批/三批未到留档），正文占 N2949..2957
+# （398/399/400 每卡 intro+2 结局 3 行）故段二十七即 2943/2946——与 data.rs
+# len26 改差兑现（EV_SEG26−EV_SEG25）/EV_SEG27=401 快照预建同批登记）
+NAME27_BASE_MANIFEST = 2943
+BRIEF27_BASE_MANIFEST = 2946
 
 dry = '--dry-run' in sys.argv
 collect_tables = '--tables' in sys.argv  # 刀②/③通道开关（单刀量测用；表收编后自动幂等）
@@ -1069,7 +1076,8 @@ def table_bases_from_inc():
                  'TXT_NAME23_BASE', 'TXT_BRIEF23_BASE',
                  'TXT_NAME24_BASE', 'TXT_BRIEF24_BASE',
                  'TXT_NAME25_BASE', 'TXT_BRIEF25_BASE',
-                 'TXT_NAME26_BASE', 'TXT_BRIEF26_BASE')
+                 'TXT_NAME26_BASE', 'TXT_BRIEF26_BASE',
+                 'TXT_NAME27_BASE', 'TXT_BRIEF27_BASE')
                 + BASE_KEYS_TABLES2):
             mm = re.search(r'pub static %s: u32 = (\d+);' % key, txt)
             if mm:
@@ -2281,6 +2289,13 @@ if name_base is not None:
 if brief_base is not None:
     inc += emit_base('TXT_BRIEF26_BASE',
                      inc_bases.get('TXT_BRIEF26_BASE', BRIEF26_BASE_MANIFEST))
+# v1.16.54 段二十七基址（同段二十六款：首轮 emit manifest 手分、此后回读 .inc 幂等）
+if name_base is not None:
+    inc += emit_base('TXT_NAME27_BASE',
+                     inc_bases.get('TXT_NAME27_BASE', NAME27_BASE_MANIFEST))
+if brief_base is not None:
+    inc += emit_base('TXT_BRIEF27_BASE',
+                     inc_bases.get('TXT_BRIEF27_BASE', BRIEF27_BASE_MANIFEST))
 # v1.16.29 刀B 整表基址（首轮 emit 收编 N 段基址；此后每次运行从 .inc 回读重发，
 # 与段一/二/三同款幂等——非 --tables2 运行也不许丢基址，否则 include! 断链）
 for bk2 in BASE_KEYS_TABLES2:
