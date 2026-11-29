@@ -767,6 +767,11 @@ async fn main() {
         if g.tech_ping > 0.0 {
             g.tech_ping = (g.tech_ping - dt).max(0.0);
         }
+        // 演出包㊳ 坊市页签切换微动效计时递减（会话态，draw_shop 选中页签下划
+        // 线横扫亮带共用包络消费），照 tech_ping 主循环先例——0.35s 一次性自灭
+        if g.shop_ping > 0.0 {
+            g.shop_ping = (g.shop_ping - dt).max(0.0);
+        }
         // 演出包㉖ 远征启程·霞光启幡计时递减（会话态，draw_world 地图画布霞光
         // 横线竖扫共用包络消费），照 qi_breath 主循环先例——1.2s 一次性自灭
         if g.exp_depart > 0.0 {

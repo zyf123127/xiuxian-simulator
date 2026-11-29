@@ -175,6 +175,14 @@ pub const MARKET_PING_T: f32 = 0.9;
 // 峰下划线）。主循环递减
 pub const TECH_PING_T: f32 = 0.9;
 
+// 演出包㊳ 坊市页签切换微动效窗总长（v1.16.55）：draw_shop 三页签切换口单口置
+// shop_ping=此值（与 shop_tab 赋值同帧旁置——开坊市不置=首开无扫，切页签才触发；
+// 照 TECH_PING_T 款带批注）。消费单口：draw_shop 选中页签下划线一次横扫亮带
+//（照⑪底带流光/㊞ 道韵亮带外带+内芯两矩形叠法；与㉕/㊱ 三异：触发切页签 vs
+// 成交、区域页签下划线 150px 条 vs 六行/行盒、形态单带横扫 vs 错峰/盒缘环）。
+// 主循环递减
+pub const TAB_PING_T: f32 = 0.35;
+
 // 演出包㉖ 远征启程·霞光启幡窗总长：exp_start 成功段单口置 exp_depart=此值
 //（exp 已在/不在秘境/spend_year 失败三早退之后才置——钉测位点序断言守锚勿上
 // 移；exp_done/途中 exp_choose 不置值，语义=「启程」非「战果」，钉面写死防后
@@ -1600,6 +1608,13 @@ pub struct Game {
     // 然 0 不误触；递减挂主循环照 market_ping 的 main.rs 先例
     pub tech_ping: f32,
 
+    // 演出包㊳ 坊市页签切换微动效（v1.16.55）：draw_shop 三页签切换口单口置
+    // TAB_PING_T=0.35→0（选中页签下划线一次横扫亮带消费；置值口在 draw 侧输入
+    // 处理内——charpanel PanelAct::Zoom 置值先例背书照勘察三提名）。照上方
+    // bar_anim 口径：会话态不进存档（save.rs 零引用），旧档载入天然 0 不误触；
+    // 递减挂主循环照 tech_ping 的 main.rs 先例
+    pub shop_ping: f32,
+
     // 演出包㉖ 远征启程·霞光启幡：exp_start 成功段单口置 EXP_DEPART_T=1.2→0
     //（draw_world 地图画布霞光横线竖扫消费——draw.rs draw_depart_beam 口；
     // exp_done/途中步不置值=每远征仅启程一口）。照上方 bar_anim 口径：会话态
@@ -2291,6 +2306,8 @@ impl Game {
             market_ping: 0.0,
 
             tech_ping: 0.0,
+
+            shop_ping: 0.0,
 
             exp_depart: 0.0,
 
@@ -4911,7 +4928,7 @@ impl Game {
 
             7 => {
 
-                card.text = evtx(21)/* 原文：静坐之间，旧日执念化作心魔，在你识海中张牙舞爪…… */.into();
+                card.text = evtx(21)/* 原文：静坐行功之间，旧日一桩执念忽然化作心魔，在你识海里张牙舞爪——它借着你最熟悉的旧声开口，句句都往心里最软的地方落。你按定心神，默诵清心咒与之周旋。 */.into();
 
                 let mut e = Eff::new();
 
@@ -4924,7 +4941,7 @@ impl Game {
 
             8 => {
 
-                card.text = evtx(22)/* 原文：前方灵气冲霄——一株千年灵乳正在成形！旁边盘着一头护宝妖兽。 */.into();
+                card.text = evtx(22)/* 原文：前方灵气冲霄，乳白雾气凝而不散——一株千年灵乳正在石乳尖端缓缓成形，滴答有声。而乳珠之下，一头护宝妖兽盘踞苔上，双目微阖，尾尖却一下一下敲着地面。 */.into();
 
                 let mut e1 = Eff::new();
 
@@ -5120,7 +5137,7 @@ impl Game {
 
             19 => {
 
-                card.text = evtx(35)/* 原文：一只雪白小兽一路跟着你，赶也赶不走，与你甚是有缘。 */.into();
+                card.text = evtx(35)/* 原文：一只雪白小兽自林间跟了出来，一路缀在你身后半步，赶也赶不走，喂什么也不吃，只在你驻足时蹲下仰头看你——山市老人说，这样的通灵兽与人甚是有缘，强求不来，也推不掉。 */.into();
 
                 let mut e = Eff::new();
 
@@ -5211,7 +5228,7 @@ impl Game {
 
             23 => {
 
-                card.text = evtx(44)/* 原文：山腹中一座魔修洞窟，入口白骨累累，深处宝光与魔气交织翻涌。 */.into();
+                card.text = evtx(44)/* 原文：山腹深处藏着一座前朝魔修的洞窟，入口白骨累累，苔痕里嵌着锈蚀的法铃；愈往里走，宝光愈盛，魔气也愈重，两种气息在石壁间交织翻涌，逼得人呼吸发紧。 */.into();
 
                 let mut e1 = Eff::new();
 
@@ -5348,7 +5365,7 @@ impl Game {
                 card.opts.push(("拓印售卖".into(), e2));
             }
             33 => {
-                card.text = evtx(58)/* 原文：白雾灌林，方向尽失。雾深处有人低低唤你的名字，一声比一声近。 */.into();
+                card.text = evtx(58)/* 原文：白雾灌林，天地一色，脚下路径早失了方向。雾最深处忽然有人低低唤你的名字——那嗓音像极了故人，一声比一声近，也一声比一声不像。你攥紧了袖中引路的符，脚下不敢停。 */.into();
                 let mut e1 = Eff::new();
                 e1.fight = 0.85;
                 e1.good = false;
@@ -5463,7 +5480,7 @@ impl Game {
                 card.opts.push(("高价转售".into(), e2));
             }
             42 => {
-                card.text = evtx(77)/* 原文：山雾散处露出一座废弃道场，蒲团积尘盈寸，梁上剑痕犹新。 */.into();
+                card.text = evtx(77)/* 原文：山雾散处露出一座废弃道场，山门匾额字迹早被风雨磨平，蒲团积尘盈寸，唯独梁上几道剑痕犹新——像不久前才有人在此证过一剑。场边石桌上半盏冷茶，竟还未干。 */.into();
                 let mut e1 = Eff::new();
                 e1.qi_pct = 0.12;
                 e1.life_y = 8.0;
@@ -6865,7 +6882,7 @@ impl Game {
             // 全部 118 条：断弦琴/龙窑夜火/埙/枯禅遗偈/兽潮/玉贩/引魂幡/磁山/
             // 天梯/断虹，其中稀有 1（133 断虹饮涧 w=2）。查重对账见本批次施工单
             124 => {
-                card.text = evtx(265)/* 原文：山亭里一把无主的旧琴，七弦断其三。亭柱刻着半阙未完的曲名。 */.into();
+                card.text = evtx(265)/* 原文：山亭里横着一把无主的旧琴，通体包浆温润，七弦断了三根。亭柱上刻着半阙未完的曲名，刀口被岁月摸得圆润——像弹琴的人在等一个能续上后半阙曲子的人。 */.into();
                 let mut e1 = Eff::new();
                 e1.dao = 2.0;
                 e1.msg = vec![
@@ -12063,7 +12080,7 @@ impl Game {
                 // special78 检定窗照勘察二 A 案建议让给下批（356/369 三批一条频
                 // 率），本卡纯善散件无新机制臂；总基权同批 1139→1148；正文照施工
                 // 单三③口径 2 段（tall 版式零新代码）
-                card.text = evtx(2828)/* 原文：石阶上落了一只白蝶，白得像新裁的纸，停在你晨课必经的空阶——不动，也不飞。\n你扫阶的帚悬在半空，忽然不知这一帚该不该落下去。 */.into();
+                card.text = evtx(2828)/* 原文：石阶上落了一只白蝶，白得像新裁的纸，停在你晨课必经的空阶——不动，也不飞，像在等你先开口。\n你扫阶的帚悬在半空，晨课规程与那点不忍各自用力，不知这一帚该不该落下去。 */.into();
                 let mut e1 = Eff::new();
                 e1.dao = 2.0;
                 e1.msg = vec![
@@ -12622,6 +12639,77 @@ impl Game {
                     evtx(2957)/* 原文：你细看契约，「原保」二字笔迹含糊，私印与你存底印样对不上——你当场点破，伙计收卷缩回铺里，你却被搅了半日生意。气运-1，修为+8% */.into(),
                 ];
                 card.opts.push(("点破私印".into(), e2));
+            }
+            401 => {
+                // v1.16.55 段二十八开设扩池：mr6 善散件——mr6 层 396 笔架山影
+                // 后两批未落最少善层（35 条）照 ledger_recheck derive；special81
+                // 检定窗 80 后第二批/三批未到留档（80@v1.16.53→81 预留约
+                // v1.16.56 段二十九批落，三批一条节奏 77@v1.16.44/78@v1.16.47/
+                // 79@v1.16.50/80@v1.16.53）；题材=文房案头·水盂——全池水盂 0
+                // 占全新面，与 393 笔洗同水器不同义共存；无门控散件无新机制臂；
+                // 总基权同批 1214→1223；正文照施工单三③口径 2 段（tall 版式
+                // 零新代码）
+                card.text = evtx(2964)/* 原文：文房摊角有一只青瓷水盂，盂底刻着细线云纹，贮水经宿不腐——摊主说是旧观遗物，索价不高。\n盂中滴水入砚，研出的墨格外润泽。你捻指一算，这盂与你有些缘法。 */.into();
+                let mut e1 = Eff::new();
+                e1.dao = 2.0;
+                e1.qi_pct = 0.08;
+                e1.msg = vec![
+                    evtx(2965)/* 原文：你把水盂请回案头。晨起注上清水，落笔前先静对一刻，笔下的燥气竟渐渐敛住了。道心+2，修为+8% */.into(),
+                ];
+                card.opts.push(("请盂归案".into(), e1));
+                let mut e2 = Eff::new();
+                e2.luck = 1.0;
+                e2.msg = vec![
+                    evtx(2966)/* 原文：你放下水盂——器物养字不在盂，在执笔的人。案头旧笔洗又何曾负过你。气运+1 */.into(),
+                ];
+                card.opts.push(("放下水盂".into(), e2));
+            }
+            402 => {
+                // v1.16.55 段二十八开设扩池：mr5 善散件——mr5 层 398 曝书值年
+                // 后一批未落次少善层（38→39 条）照 ledger_recheck derive；题材=
+                // 文房案头·墨锭，勘四器物新面顺延（砚已被 399 砚池养字占用）——
+                // N81 灵墨/N436 松烟墨道具级与 312 雪水研墨/192 书僮窃墨卡题
+                // 不同义共存照 365「径」先例；无门控散件无新机制臂；总基权同批
+                // 1214→1223；正文照施工单三③口径 2 段（tall 版式零新代码）
+                card.text = evtx(2967)/* 原文：墨铺柜台深处躺着一锭旧松烟墨，錾着「万历年制」四字小款，墨面起霜，质地却仍坚致。\n铺主说此墨胶轻烟细，磨来无渣，只是价钱比新墨贵上一倍。 */.into();
+                let mut e1 = Eff::new();
+                e1.dao = 2.0;
+                e1.msg = vec![
+                    evtx(2968)/* 原文：你把松烟锭收回袖中。归家细磨，墨香沉而不烈，落在纸上乌黑入骨，多年后抚之依然莹润。道心+2 */.into(),
+                ];
+                card.opts.push(("收锭归袖".into(), e1));
+                let mut e2 = Eff::new();
+                e2.luck = 1.0;
+                e2.msg = vec![
+                    evtx(2969)/* 原文：你搁下旧锭——墨无新旧，研得透便是好墨。案头新墨用得踏实，钱袋也一样踏实。气运+1 */.into(),
+                ];
+                card.opts.push(("搁下旧锭".into(), e2));
+            }
+            403 => {
+                // v1.16.55 段二十八开设扩池：mr7 恶散件——恶 mr7 371/375/379/
+                // 382/385/388/391/394/397/400 后每批一条节奏第十一条；石罚
+                // 3000×ss 照 388/391/394/397/400 案值厚先例（stone_scale 乘区）；
+                // 题材=拓贩以翻刻伪拓充原拓讹钱，钱财勒索类但对象是拓片真伪，
+                // 与 371 牒案/382 退稿/385 盗售/388 讹捐/391 押卷/394 假帖/397
+                // 次纸/400 揭裱不同义共存照 365「径」先例（拓片 N91 凶拓/N679
+                // 卖拓道具级不同义）；无门控散件；总基权同批 1214→1223；正文照
+                // 施工单三③口径 2 段（tall 版式零新代码）
+                card.text = evtx(2970)/* 原文：坊市桥下拓贩兜售「名迹原拓」，纸墨斑驳，说是山寺旧藏散出——你摩挲纸背，石花却是新翻的。\n拓贩咬定原拓不二价，身旁闲汉已渐渐围拢过来。 */.into();
+                let mut e1 = Eff::new();
+                // 破财脱身：负灵石照 371/375/379/382/385/388/391/394/397/400 先例（stone_scale 乘区）
+                e1.stones = -((3000.0 * ss) as i64);
+                e1.msg = vec![
+                    evf(2971, &[&(fmt_int((3000.0 * ss) as i64)) as &dyn core::fmt::Display])/* 原文：闲汉围拢，你只好掏钱买下这卷「原拓」脱身——回庐细看，纸背石花果然是新的。灵石-{} */,
+                ];
+                card.opts.push(("破财脱身".into(), e1));
+                let mut e2 = Eff::new();
+                e2.luck = -1.0;
+                e2.qi_pct = 0.08;
+                e2.good = false;
+                e2.msg = vec![
+                    evtx(2972)/* 原文：你当街点破翻刻：真拓石花在凹，伪拓石花在凸。拓贩卷摊而走，围观众人散开——却也记住了你。气运-1，修为+8% */.into(),
+                ];
+                card.opts.push(("点破翻刻".into(), e2));
             }
 
             _ => {}
@@ -17317,6 +17405,8 @@ pub(crate) mod revenge_tests {
 
             tech_ping: 0.0,
 
+            shop_ping: 0.0,
+
             exp_depart: 0.0,
 
             exp_return: 0.0,
@@ -21395,7 +21485,9 @@ mod event_batch_v1168_tests {
         // 397 次纸充宣）→ 398 条
         // v1.16.54 段二十七扩池 3（398 曝书值年/399 砚池养字/400 揭裱索赔
         // 全散件）→ 401 条
-        assert_eq!(EVENTS.len(), 401);
+        // v1.16.55 段二十八扩池 3（401 水盂承滴/402 松烟一锭/403 拓贩翻刻
+        // 全散件）→ 404 条
+        assert_eq!(EVENTS.len(), 404);
     }
 }
 
@@ -22124,10 +22216,24 @@ mod v11615_reward_and_pool_tests {
     // 54/1214≈4.45% 守带续守（低于上轮 4.48% 约 0.03pp，仍在 RARE_W 注释「~4%」
     // 口径内）；常态池（w>0）mr 分布（366 条）
     // 0:47/1:64/2:60/3:43/4:43/5:38/6:35/7:36
+    // v1.16.55 段二十八开设扩池批 3 条随批：水盂承滴 401 w3 mr6 善（mr6 层 396
+    // 笔架山影后两批未落最少善层 35→36 条照 ledger_recheck derive；题材=文房案
+    // 头·水盂全池 0 占全新面——与 393 笔洗同水器不同义共存）/松烟一锭 402 w3
+    // mr5 善（mr5 层 398 曝书值年后一批未落次少善层 38→39 条照 derive；文房案
+    // 头·墨锭勘四器物新面顺延——N81 灵墨/N436 松烟墨道具级与 312 雪水研墨/192
+    // 书僮窃墨卡题不同义共存照 365 先例）/拓贩翻刻 403 w3 mr7 恶（恶 mr7 371/
+    // 375/379/382/385/388/391/394/397/400 后每批一条节奏第十一条；恶缘 82→83 条
+    // 282→285 权；石罚 3000×ss 照 388/391/394/397/400 款）；special81 检定窗 80
+    // 后第二批/三批未到留档——三批一条节奏 77@v1.16.44/78@v1.16.47/79@v1.16.50
+    // /80@v1.16.53，81 窗预留约 v1.16.56 段二十九批落，本批三卡全散件零新键零资
+    // 产（无检定卡无 SPECIAL_SUB/CHECK_SPECIALS/apply_eff 触碰）；总基权
+    // 1214→1223；稀有不变 34 条 54 权 54/1223≈4.42% 守带续守（低于上轮 4.45%
+    // 约 0.03pp，仍在 RARE_W 注释「~4%」口径内）；常态池（w>0）mr 分布（369 条）
+    // 0:47/1:64/2:60/3:43/4:43/5:39/6:36/7:37
     #[test]
     fn pool_ledger_recheck() {
         let total: i32 = EVENTS.iter().map(|&p| ev_w(p)).sum();
-        assert_eq!(total, 1214, "总基权漂移——照 data.rs v1.16.54 段二十七扩池批注重算");
+        assert_eq!(total, 1223, "总基权漂移——照 data.rs v1.16.55 段二十八扩池批注重算");
         let rare: Vec<(usize, i32)> = EVENTS
             .iter()
             .filter(|&&p| ev_w(p) > 0 && ev_w(p) <= crate::data::RARE_W)
@@ -22618,9 +22724,10 @@ mod v11617_pool_tests {
         // v1.16.52 段二十五扩池 3 条（392..=394）同批随批注口径 392→395
         // v1.16.53 段二十六扩池 3 条（395..=397）同批随批注口径 395→398
         // v1.16.54 段二十七扩池 3 条（398..=400）同批随批注口径 398→401
-        assert_eq!(EVENTS.len(), 401);
-        assert_eq!(EVENT_NAMES.len(), 401);
-        assert_eq!(EVENT_BRIEF.len(), 401);
+        // v1.16.55 段二十八扩池 3 条（401..=403）同批随批注口径 401→404
+        assert_eq!(EVENTS.len(), 404);
+        assert_eq!(EVENT_NAMES.len(), 404);
+        assert_eq!(EVENT_BRIEF.len(), 404);
         for id in 183..=204usize {
             assert_eq!(EVENTS_ROWS[id].0 as usize, id, "新增段 id 连续");
             assert!(!EVENT_NAMES[id].is_empty());
@@ -31021,7 +31128,7 @@ mod v11666_len2_batch_tests {
             .join("text_source.txt"))
         .expect("读真相源");
         let lines: Vec<&str> = src.lines().collect();
-        assert_eq!(lines.len(), 2958, "真相源行数恒 2958（直改不变号；v1.16.54 段二十七扩池批随批 +15）");
+        assert_eq!(lines.len(), 2973, "真相源行数恒 2973（直改不变号；v1.16.55 段二十八扩池批随批 +15）");
         for n in [
             1418usize, 1421, 1424, 1427, 1430, 1433, 1436, 1439,
         ] {
@@ -31096,15 +31203,15 @@ mod v11663_len8_9_batch_tests {
             g.modal.as_ref().unwrap().text.contains("宁清霜"),
             "340 正文钉名照旧（新文含名）"
         );
-        // 真相源直改不变号：行数恒 2958（append-only 行直改纪律；v1.16.54 段
-        // 二十七扩池批随批 2943→2958——+15=3 名+3 简+398/399/400 各 3；扩池
+        // 真相源直改不变号：行数恒 2973（append-only 行直改纪律；v1.16.55 段
+        // 二十八扩池批随批 2958→2973——+15=3 名+3 简+401/402/403 各 3；扩池
         // append 合法、直改不变号钉面只拦加长批对旧行的原位改写）
         let root = env!("CARGO_MANIFEST_DIR");
         let src = std::fs::read_to_string(std::path::Path::new(root)
             .join("assets")
             .join("text_source.txt"))
         .expect("读真相源");
-        assert_eq!(src.lines().count(), 2958, "真相源行数不变号（直改 append-only；扩池 append 随批 +15）");
+        assert_eq!(src.lines().count(), 2973, "真相源行数不变号（直改 append-only；扩池 append 随批 +15）");
     }
 }
 
@@ -31267,7 +31374,7 @@ mod v11667_seg26_tests {
 // 静态+2，静态写 68..88 兑现；单段不加段——tall 版式 92px 3 行安全线内 ≤96 静
 // 态，batch13 段级 ≤60 随批放宽 ≤96 照 batch12 先例款）；真相源 N1960/1963/
 // 1966/2651/2654 五行直改不变号（append-only 行直改照段三/段四先例，行数恒
-// 2958 由 v11663/v11664 真相源行数钉续守（v1.16.54 段二十七扩池批随批 2943→2958））、臂内 5 处原文注释双源同步；存量门卡红线：
+// 2958 由 v11663/v11664 真相源行数钉续守（v1.16.54 段二十七扩池批随批 2943→2958，v1.16.55 段二十八扩池批随批 2958→2973））、臂内 5 处原文注释双源同步；存量门卡红线：
 // 335 雨/336 灵潮/350 云系天气门五面收官、337 系洞府门卡——只改字数不动题材
 // 照 v11663 存量门卡红线；349 增字走 {} 占位句扩展照勘四口径。
 #[cfg(test)]
@@ -31304,8 +31411,8 @@ mod v11669_len_batch_tests {
 // 三卡良构（398/399/400 全散件照 seg26 396/397 款）②mr 三层无门控入池（398
 // mr5/399 mr3/400 mr7 照 seg24/25/26 pool_gates 款）③len26 改差兑现源码钉
 //（(EV_SEG26 - EV_SEG25) 恰 2——批间滚动照 v11661/v11664/v11667 先例）④len27
-// 新末段差 (N_EVENTS - EV_SEG26) 恰 2 新态钉（下批扩段二十八须改差；旧
-// N_EVENTS - EV_SEG25 零残留钉在 v11667 seg26_len25_diff_pin 随批改写）⑤400
+// 新末段差 (N_EVENTS - EV_SEG26) 恰 2 新态钉（v1.16.55 段二十八扩池批随批改写
+// 零残留——len27 兑现钉/len28 新态钉顺延落 v11673）⑤400
 // 恶卡石罚臂+398/399 善臂效果旁证（special81 检定窗 80 后第一批/三批未到，
 // 本批零检定卡零 SPECIAL_SUB/CHECK_SPECIALS/apply_eff 触碰）
 #[cfg(test)]
@@ -31384,7 +31491,9 @@ mod v11670_seg27_tests {
         }
     }
 
-    // ── len26 改差兑现源码钉 + len27 新态钉（照 v11661/v11664/v11667 批间滚动款） ──
+    // ── len26 改差兑现源码钉（照 v11661/v11664/v11667 批间滚动款；len27 兑现钉
+    // (EV_SEG27 - EV_SEG26) 恰 2 与 len28 新态钉 (N_EVENTS - EV_SEG27) 恰 2 顺延
+    // 落 v11673_seg28_tests） ──
     #[test]
     fn seg27_len26_diff_pin() {
         let root = env!("CARGO_MANIFEST_DIR");
@@ -31397,8 +31506,8 @@ mod v11670_seg27_tests {
         );
         assert_eq!(
             data.matches("(N_EVENTS - EV_SEG26)").count(),
-            2,
-            "len27 新末段差写法恰 2（下批扩段二十八须改差）"
+            0,
+            "旧 len27 末段差写法零残留（v1.16.55 段二十八扩池批随批改写——扩池静默错位红线；len27 兑现钉 (EV_SEG27 - EV_SEG26) 恰 2 与 len28 新态钉 (N_EVENTS - EV_SEG27) 恰 2 顺延落 v11673_seg28_tests）"
         );
     }
 }
@@ -31409,7 +31518,7 @@ mod v11670_seg27_tests {
 // 块名顺延 v11672，内容版本以本头注 v1.16.54 为准（占用链纪律照 v11654/v11669
 // 头注款）。钉面：①368/369 intro 运行期 [70,90]（照 v11669 text_len_of 款——
 // 真相源 N2784/N2787 直改不变号、上轮勘四「最薄三段」段十七 61.7 留档句兑现；
-// 370 系 v1.16.49 已加长 70 不动勿重钉）②真相源 append-only 行数恒 2958 旁证
+// 370 系 v1.16.49 已加长 70 不动勿重钉）②真相源 append-only 行数恒 2973 旁证
 //（直改不动号）。
 #[cfg(test)]
 mod v11672_len_batch_tests {
@@ -31435,7 +31544,7 @@ mod v11672_len_batch_tests {
                 n
             );
         }
-        // append-only 行数旁证（直改不变号；v1.16.54 段二十七扩池批随批 2943→2958）
+        // append-only 行数旁证（直改不变号；v1.16.55 段二十八扩池批随批 2958→2973）
         let root = env!("CARGO_MANIFEST_DIR");
         let src = std::fs::read_to_string(
             std::path::Path::new(root)
@@ -31445,8 +31554,154 @@ mod v11672_len_batch_tests {
         .expect("读真相源");
         assert_eq!(
             src.lines().count(),
-            2958,
+            2973,
             "真相源行数不变号（直改 append-only）"
         );
+    }
+}
+
+// ================= v1.16.55 段二十八开设扩池（3 卡）钉测 =================
+// 模组名注：v11645..v11672 全链占用（占用链见 v11658/v11660/v11663/v11665/
+// v11667/v11669/v11670/v11672 头注）；v11673 本批（段二十八扩池批施工单二）启
+// 用，内容版本以本头注 v1.16.55 为准（占用链纪律照 v11654/v11667/v11670 头注
+// 款）。钉面：①seg28 三卡良构（401/402/403 全散件照 seg27 款）②mr 三层无门控
+// 入池（401 mr6/402 mr5/403 mr7 照 seg24/25/26/27 pool_gates 款）③len27 改差
+// 兑现源码钉（(EV_SEG27 - EV_SEG26) 恰 2——批间滚动照 v11661/v11664/v11667/
+// v11670 先例）④len28 新末段差 (N_EVENTS - EV_SEG27) 恰 2 新态钉（下批扩段二
+// 十九须改差；旧 N_EVENTS - EV_SEG26 零残留钉在 v11670 seg27_len26_diff_pin
+// 随批改写）⑤403 恶卡石罚臂+401/402 善臂效果旁证（special81 检定窗 80 后第二
+// 批/三批未到，本批零检定卡零 SPECIAL_SUB/CHECK_SPECIALS/apply_eff 触碰）
+#[cfg(test)]
+mod v11673_seg28_tests {
+    use super::revenge_tests::game_with;
+    use super::*;
+
+    // ── 段二十八三卡良构（照 seg27_cards_well_formed 款：三卡全散件） ──
+    #[test]
+    fn seg28_cards_well_formed() {
+        let mut g = game_with(Life::default(), None);
+        g.sim = Some(Life::default());
+        for (id, want_mr) in [(401usize, 6u8), (402, 5), (403, 7)] {
+            assert_eq!(EVENTS_ROWS[id].0 as usize, id, "段二十八 id 连续");
+            assert_eq!(EVENTS_ROWS[id].1, 3, "段二十八 id {} 基权 w3", id);
+            assert_eq!(EVENTS_ROWS[id].2, want_mr, "段二十八 id {} mr 层", id);
+            g.modal = None;
+            g.build_event(id);
+            let card = g.modal.as_ref().unwrap();
+            assert_eq!(card.title, EVENT_NAMES[id], "标题双源 id {}", id);
+            assert!(!card.text.is_empty());
+            assert!(card.opts.len() >= 2, "事件 {} 至少两选项", id);
+            assert!(!card.rare, "id {} w3 不入稀有（RARE_W=2）", id);
+            assert!(card.stage.is_none(), "id {} stage 恒 None（非链段）", id);
+            // special81 未到窗：本批散件零 special 留档（旁证措辞照
+            // v11667/v11670 留档款）
+            for (k, e) in card.opts.iter().enumerate() {
+                assert_eq!(
+                    e.1.special, 0,
+                    "id {} opt {} 零 special（special81 未到窗，本批散件零 special 留档）",
+                    id, k
+                );
+            }
+            // 正文 2 段各 ≤58 字（tall max_h=120px=2+2 行代理，照 seg25/26/27 款）
+            let segs: Vec<&str> = card.text.split('\n').collect();
+            assert_eq!(segs.len(), 2, "id {} 段数须恰 2", id);
+            for (k, seg) in segs.iter().enumerate() {
+                let n = seg.chars().count();
+                assert!(n <= 58, "id {} 段 {} 越 58 字预算: {} ({}字)", id, k, seg, n);
+            }
+        }
+        // 401/402 善卡效果面旁证（道心/气运照 398/399 款）
+        g.modal = None;
+        g.build_event(401);
+        let card = g.modal.as_ref().unwrap();
+        assert!(card.opts[0].1.dao > 0.0, "401 opt1 道心+2（并修为+8%）");
+        assert!(card.opts[1].1.luck > 0.0, "401 opt2 气运+1");
+        g.modal = None;
+        g.build_event(402);
+        let card = g.modal.as_ref().unwrap();
+        assert!(card.opts[0].1.dao > 0.0, "402 opt1 道心+2");
+        assert!(card.opts[1].1.luck > 0.0, "402 opt2 气运+1");
+        // 403 恶卡特征（照 388/391/394/397/400 mr7 案值厚款：opt1 石罚负值/opt2
+        // 气运负+good=false）
+        g.modal = None;
+        g.build_event(403);
+        let card = g.modal.as_ref().unwrap();
+        assert!(card.opts[0].1.stones < 0, "403 opt1 石罚负值（3000×ss stone_scale 乘区）");
+        assert!(
+            card.opts[1].1.luck < 0.0 && !card.opts[1].1.good,
+            "403 opt2 气运负值+good=false"
+        );
+    }
+
+    // ── mr 层无门控入池（照 seg24/25/26/27 pool_gates 款） ──
+    #[test]
+    fn seg28_pool_gates() {
+        let mut g0 = game_with(Life::default(), None);
+        let mut s0 = Life::default();
+        s0.realm = 5;
+        s0.luck = 100.0;
+        g0.sim = Some(s0);
+        for (mr, id) in [(6usize, 401usize), (5, 402), (7, 403)] {
+            let (ws, _) = g0.sim_event_weights(100.0, mr, false, false, false);
+            assert!(ws[id] > 0.0, "{} 无门控 mr{} 层入池", id, mr);
+        }
+    }
+
+    // ── len27 改差兑现源码钉 + len28 新态钉（照 v11661/v11664/v11667/v11670 批间滚动款） ──
+    #[test]
+    fn seg28_len27_diff_pin() {
+        let root = env!("CARGO_MANIFEST_DIR");
+        let data = std::fs::read_to_string(std::path::Path::new(root).join("src").join("data.rs"))
+            .expect("读 src/data.rs");
+        assert_eq!(
+            data.matches("(EV_SEG27 - EV_SEG26)").count(),
+            2,
+            "len27 改差兑现恰 2（NAME/BRIEF 两表——EV_SEG27 快照转实用）"
+        );
+        assert_eq!(
+            data.matches("(N_EVENTS - EV_SEG27)").count(),
+            2,
+            "len28 新末段差写法恰 2（下批扩段二十九须改差）"
+        );
+    }
+}
+
+// ================= v1.16.55 段一精选加长批（7 卡）+段十九 376 加长钉 =================
+// 模组名注：v11645..v11674 全链占用（占用链见 v11658/v11660/v11663/v11665/
+// v11667/v11669/v11670/v11671/v11672/v11673 头注）——v11674 已被
+// v11674_ux_perform_pins（draw.rs，演出包㊲㊳+UX 沉浸批施工单四）占用，本批钉
+// 测模块名顺延 v11675，内容版本以本头注 v1.16.55 为准（占用链纪律照
+// v11654/v11667/v11672 头注款）。钉面：①段一精选 7 卡（7 心魔旧声/8 灵乳妖兽/
+// 19 雪白小兽/23 魔修洞窟/33 雾中唤名/42 废道场剑痕/124 山亭断琴）intro 运行
+// 期 [70,90]（照 v11672 text_len_of 款——真相源 N21/N22/N35/N44/N58/N77/N265
+// 直改不变号、勘四「段一 0..290 均 48.3 字最薄段」留档句兑现轮；7 卡均不在
+// 单段 ≤60 钉面内旧钉零触碰）②段十九 376 空阶一蝶两段体运行期 [70,90]
+//（N2828 直改不变号 45+36=81；每段 ≤58 字 2+2 tall 恰满红线内加字勿出第三段）
+// ③真相源 append-only 行数恒 2973 旁证续守（直改不动号——行数钉主面在
+// v11663/v11664/v11672 随批 2958→2973，本模组不重复计数）。
+#[cfg(test)]
+mod v11675_seg1_seg19_len_tests {
+    use super::revenge_tests::game_with;
+    use super::*;
+
+    fn text_len_of(id: usize) -> usize {
+        let mut g = game_with(Life::default(), None);
+        g.sim = Some(Life::default());
+        g.modal = None;
+        g.build_event(id);
+        g.modal.as_ref().unwrap().text.chars().count()
+    }
+
+    #[test]
+    fn seg1_seg19_lengthened_budget() {
+        for id in [7usize, 19, 42, 23, 124, 8, 33, 376] {
+            let n = text_len_of(id);
+            assert!(
+                (70..=90).contains(&n),
+                "段一精选+段十九加长批 id {} 字数预算 [70,90] 漂移: {} 字",
+                id,
+                n
+            );
+        }
     }
 }

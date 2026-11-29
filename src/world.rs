@@ -620,6 +620,11 @@ pub fn draw_world(g: &mut Game, art: &Art) {
     // 顶→底反向=「霞光重新合拢」语义，C_CYAN 色异照三异论证款）；置于㉖ 口之后
     // 不改动既有叠序；exp_return<=0 早退不落像素稳态逐像素不变
     crate::draw::draw_return_beam(g, 8.0, 60.0, 1264.0, 480.0);
+    // 演出包㊲ 远征归航·河线帆影（世界图消费口，v1.16.55）：复用㉗ exp_return
+    // 计时零新状态——㉗ 光束竖扫之上河线一叶归帆横移入画（宾位 α≤0.22 暖灰较
+    // 主光束 0.14+C_CYAN 低亮分层）；置于㉗ 口之后不改动既有叠序；exp_return<=0
+    // 或包络 α==0 早退不落像素稳态逐像素不变（v11674 钉面调用全参串恰 1 写死）
+    crate::draw::draw_return_sail(g, 8.0, 60.0, 1264.0, 480.0);
     // v1.5.0 水面波光：河面流光 5 点（map_river_y 取图像系坐标，屏幕 x 需 -8 校正）
     for k in 0..5 {
         let sx = ((g.time * 46.0 + k as f32 * 253.0) % 1264.0) + 8.0;
@@ -723,6 +728,10 @@ pub fn draw_world(g: &mut Game, art: &Art) {
         let ny = by + 60.0;
         let r = 24.0 + 3.5 * (g.time * 2.0 + i as f32).sin();
         let hot = sel == i;
+        // v1.16.55 UX 沉浸批（勘察六候选 B）：节点 hover 布尔提取——原下方
+        // hover 光晕判定内联距离式逐值等价换名复用（命中半径 28 与点击判定同源
+        // 不变，缩进/作用域变更留注）；节点名随光晕同步提色（下 hot||hov 行）
+        let hov = (hmx - nx) * (hmx - nx) + (hmy - ny) * (hmy - ny) < 28.0 * 28.0;
         draw_circle_lines(
             nx,
             ny,
@@ -751,10 +760,7 @@ pub fn draw_world(g: &mut Game, art: &Art) {
         // 照选中外圈呼吸语言同频 2.4Hz——hover≠selected 两级可辨；gate 关闭
         // （弹层/远征/洞府中）不画照 P5 总闸语义；命中半径 28 与点击判定同源；
         // 零新状态零分配）
-        if gate
-            && sel != i
-            && (hmx - nx) * (hmx - nx) + (hmy - ny) * (hmy - ny) < 28.0 * 28.0
-        {
+        if gate && sel != i && hov {
             draw_circle_lines(
                 nx,
                 ny,
@@ -773,7 +779,16 @@ pub fn draw_world(g: &mut Game, art: &Art) {
                 ..Default::default()
             },
         );
-        txt_c(nd.name, nx, ny + 30.0, 16, if hot { C_GOLD } else { C_TEXT });
+        // v1.16.55 UX 沉浸批：节点名提色 hot||(gate&&hov)（悬停时随光晕同步
+        // C_GOLD——光晕显示条件 gate&&hov 同闸对齐，gate 关闭帧名字不单独提色；
+        // 非 hover 帧逐像素不变；选中态原语义不动）
+        txt_c(
+            nd.name,
+            nx,
+            ny + 30.0,
+            16,
+            if hot || (gate && hov) { C_GOLD } else { C_TEXT },
+        );
     }
     // 玩家标记：金点 + 青色 8 段旋转刻度圈
     {

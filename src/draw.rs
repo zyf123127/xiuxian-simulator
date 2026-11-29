@@ -412,8 +412,11 @@ fn draw_event_text(
     let mut total = 0.0f32;
     let mut used_h = 0.0f32;
     for (i, seg) in s.split('\n').enumerate() {
-        let dur = (0.10 - i as f32 * 0.04).max(0.02); // 防御：段数>2 时除数不归零
-        let seg_a = ((t - 0.08 - i as f32 * 0.04) / dur).clamp(0.0, 1.0);
+        // v1.16.55 UX 沉浸批（勘察六候选 D 低风险款）：相位步距 0.04→0.05（第
+        // 二段迟 10ms 更从容；稳态 seg_a clamp 恒 1 逐像素不变；dur 防御式同步
+        // 同批核对——两处步距同源勿单改）
+        let dur = (0.10 - i as f32 * 0.05).max(0.02); // 防御：段数>2 时除数不归零
+        let seg_a = ((t - 0.08 - i as f32 * 0.05) / dur).clamp(0.0, 1.0);
         let seg_lines = crate::ui::wrap_lines(seg, size, maxw);
         let seg_h = seg_lines as f32 * line_h;
         let gap = if i == 0 { 0.0 } else { 8.0 }; // 段间距（与下方 yy 步进同源）
@@ -854,6 +857,37 @@ pub fn draw_return_beam(g: &Game, x: f32, y: f32, w: f32, h: f32) {
     let prog = 1.0 - er / crate::game::EXP_RETURN_T; // 0→1 底→顶（er 自 T 递减）
     let yy = y + (1.0 - prog) * (h - 10.0);
     draw_rectangle(x, yy, w, 2.0, fade(C_CYAN, a));
+}
+
+// v1.16.55 演出包㊲ 山河图·远征归航帆影（世界图消费口）：复用㉗ exp_return 计
+// 时零新状态零 main 零 save（照㉓ draft_pact 双消费+㉟ 复用 modal_anim 先例）——
+// 霞光合拢竖扫（㉗）之上，河线上一叶归帆横移入画（语义=「人回来了」呼应光束
+// 「天闭合」）。与㉗ 三异：方向横移 vs 竖扫、区域河线带 vs 全画布横线、形态组
+// 合帆影（船体+帆+桅三原语）vs 单线，同窗同触发分层（光束主帆影宾）照㉖㉗ 同
+// 事件两包先例。相位纯函数 prog=1−er_s/T，船位 x=x0+prog·(w−40) 横移、y 挂
+// art::map_river_y 河心曲线（值域 [260,380]→屏幕 +y 偏移后 [320,440] 恒在画布
+// [60,540] 内全域有界）；形=船体 20×3 矩形+帆 6×9 矩形+桅 draw_line 三原语（零新图片
+// 资产零新字形），色 C_DIM 暖灰 α≤0.22×brk_veil_a（辉光包络共用单源勿双写，
+// 宾位亮度低于㉗ 主光束 0.14+C_CYAN 醒目色）。局部命名 er_s（非 er）——v11659
+// ㉗ 钉面 er 相位恰 2 与 er 早退门恰 1 契约零改动（注释避写全串防自匹配），本
+// fn 计数顺延由 v11674 钉面写死（命名错开缘由照头注备案）。双早退
+// er_s<=0 与 α<=0 照 draw_depart_beam :826-832 款，稳态逐像素不变
+pub fn draw_return_sail(g: &Game, x: f32, y: f32, w: f32, h: f32) {
+    let er_s = g.exp_return;
+    if er_s <= 0.0 {
+        return;
+    }
+    let a = 0.22 * brk_veil_a((er_s / crate::game::EXP_RETURN_T).clamp(0.0, 1.0));
+    if a <= 0.0 {
+        return;
+    }
+    let prog = 1.0 - er_s / crate::game::EXP_RETURN_T; // 0→1 左→右（er_s 自 T 递减）
+    let sx = x + prog * (w - 40.0);
+    let sy = y + crate::art::map_river_y(sx - x); // 河心曲线挂世界画布内（world.rs 调用 x=8 时 sx−x 即图像系横坐标，照 world.rs:626 波光先例同参）
+    let col = fade(C_DIM, a);
+    draw_rectangle(sx, sy - 3.0, 20.0, 3.0, col); // 船体
+    draw_rectangle(sx + 6.0, sy - 12.0, 6.0, 9.0, col); // 帆
+    draw_line(sx + 9.0, sy - 12.0, sx + 9.0, sy - 3.0, 1.0, col); // 桅
 }
 
 // v1.16.52 演出包㉜ 山河图·节点抵达踏痕（世界图消费口）：travel 唯一抵达口置
@@ -3618,13 +3652,18 @@ pub fn draw_inherit(g: &mut Game, art: &Art) {
             return;
         }
     }
-    if button(
+    // v1.16.55 UX 沉浸批（勘察六候选 A）：本页唯一主行动出口钮金描边强化（照
+    // v1.16.51 检定臂 accent 先例一参改动——button→button_accent 委托 :91 逐比
+    // 特等价款，稳态仅该钮描边 C_GOLD_D→C_GOLD 为有意静态变更，零新状态零分配
+    // 零新字形）
+    if button_accent(
         V_W * 0.5 - 150.0,
         596.0,
         300.0,
         50.0,
         "带 着 造 化 醒 来",
         Some("回到现实"),
+        true,
         true,
     ) {
         g.play(crate::sounds::Which::Ding);
@@ -3794,6 +3833,11 @@ fn draw_shop(g: &mut Game) {
         let x = 300.0 + i as f32 * 170.0;
         if button(x, 74.0, 150.0, 34.0, t, None, true) {
             g.shop_tab = i as u8;
+            // 演出包㊳ 页签切换微动效置值单口（v1.16.55）：与 shop_tab 赋值同帧
+            // 旁置——开坊市不置=首开无扫，切页签才触发（置值行位置>shop_tab 赋
+            // 值行位置，v11674 位点序断言守锚勿上移；draw 侧输入处理内置值有
+            // charpanel PanelAct::Zoom 置值先例背书）
+            g.shop_ping = crate::game::TAB_PING_T;
             g.buy_pending = None; // v1.8.0 B3：切页签清求购确认态
             g.play(crate::sounds::Which::Page);
         }
@@ -3810,6 +3854,21 @@ fn draw_shop(g: &mut Game) {
                 3.0,
                 Color::from_rgba(255, 244, 200, (255.0 * (0.7 + 0.3 * (g.time * 2.4).sin())) as u8),
             );
+            // v1.16.55 演出包㊳ 页签切换·横扫亮带（消费单口）：shop_ping 置值后
+            // 0.35s 内选中条 150px 一次左→右单扫（外带 w60/内芯 w44 两矩形同中
+            // 心叠法照⑪流光/㉞ 道韵亮带款；扫程中心 cx∈[x+30,x+120]——外带
+            // [cx−30,cx+30] 恒在 [x,x+150] 条带内勿越条缘照勘察款全域有界）。
+            // α≤0.15×brk_veil_a（宾位较⑪ 常驻流光/呼吸段低亮）；既有下划线与
+            // 呼吸段像素零改动（纯新增叠画画于呼吸段之后，本块在选中条 if 内天
+            // 然只随选中页签触发）；shop_ping==0 → tab_a=0 早退不落像素稳态逐
+            // 像素不变
+            let tab_a = 0.15 * brk_veil_a((g.shop_ping / crate::game::TAB_PING_T).clamp(0.0, 1.0));
+            if tab_a > 0.0 {
+                let prog_t = 1.0 - g.shop_ping / crate::game::TAB_PING_T; // 0→1 左→右
+                let cx = x + 30.0 + 90.0 * prog_t;
+                draw_rectangle(cx - 30.0, 108.0, 60.0, 3.0, fade(C_GOLD, tab_a * 0.45));
+                draw_rectangle(cx - 22.0, 108.0, 44.0, 3.0, fade(C_GOLD, tab_a * 0.75));
+            }
         }
     }
     if g.shop_tab == 2 {
@@ -3923,7 +3982,10 @@ fn draw_shop(g: &mut Game) {
         txt(
             evtx(2541)/* 原文：藏经阁——功法一经习得，现实与模拟通用 */,
             180.0,
-            124.0, 14,
+            // v1.16.55 UX 沉浸批（勘察六画面细节）：说明行 y 124→120（页签下划
+            // 线底 111 到首行行盒顶 138 的 27px 带内视觉居中；零依赖零状态零新
+            // 字形不动版式骨架，勘察六核算净空后推荐值）
+            120.0, 14,
             C_DIM,
         );
         for idx in 1..TECHS.len() {
@@ -3984,7 +4046,11 @@ fn draw_shop(g: &mut Game) {
                 // 常态钮 80×40 @1040（不遮价格）；确认态钮 150×40 @970（盖住价格短暂可接受）
                 let confirming = g.buy_pending == Some(idx);
                 if confirming {
-                    if button(970.0, y - 8.0, 150.0, 40.0, "确认求购?", None, stones >= price) {
+                    // v1.16.55 UX 沉浸批（勘察六画面细节）：确认钮问号全半角统
+                    // 一改全角 ？——全库叙事文案用全角（charpanel.rs:1769「？
+                    // ？？？」在用证全角字形已在字体子集，零新字形）；钮宽 150
+                    // 5 字×18px=90 净空充足（勘察六核算）
+                    if button(970.0, y - 8.0, 150.0, 40.0, "确认求购？", None, stones >= price) {
                         g.buy_pending = None;
                         g.buy_tech(idx);
                         return;
@@ -4218,7 +4284,8 @@ fn draw_bag(g: &mut Game) {
                 } else {
                     let confirming = g.sac_pending == Some(k);
                     let lbl = if confirming {
-                        "确认献祭?".to_string()
+                        // v1.16.55 UX 沉浸批：确认钮问号统一全角（同「确认求购？」款）
+                        "确认献祭？".to_string()
                     } else {
                         format!("献祭+{}", rl.pt)
                     };
@@ -4339,7 +4406,10 @@ fn draw_offline_card(g: &mut Game) {
         320.0, 14,
         C_DIM,
     );
-    if button(490.0, 420.0, 300.0, 64.0, "收功", Some("归于现实 · 落盘"), true) {
+    // v1.16.55 UX 沉浸批（勘察六候选 E 顺手项）：离闭归来本卡唯一主行动钮金描
+    // 边强化（同继承面出口钮款一参改动，零新状态零新字形；「本卡唯一出口」语
+    // 义与「带着造化醒来」同构）
+    if button_accent(490.0, 420.0, 300.0, 64.0, "收功", Some("归于现实 · 落盘"), true, true) {
         g.offline_card = None;
         // v1.16.51 UX 沉浸批：收功接棒道途卡入场补投——离闭卡独占早退期间排队
         // 道途卡的 modal_anim 0.18s 在主循环空耗（递减不看可见性），闭卡后若
@@ -6561,12 +6631,25 @@ mod v11662_ask_ink_tests {
         );
         // 页签呼吸三组同语：draw 恰 2+charpanel 恰 1 均已由 v11659
         // ux_four_static_pins 随批改写钉守（勿双写重复断言，本批不另钉）
-        // 节点 hover 门恰 1（gate+sel 互斥+28 命中半径同源）
+        // 节点 hover 门恰 1（gate+sel 互斥+28 命中半径同源；v1.16.55 UX 批随批
+        // 改写：内联距离式改 hov 布尔提取——`let hov = (hmx - nx) * (hmx - nx)
+        // + (hmy - ny) * (hmy - ny) < 28.0 * 28.0;` 恰 1 续守，旧 `&& (hmx…`
+        // 内联形态零残留）
         assert_eq!(
-            world_p.matches("&& (hmx - nx) * (hmx - nx) + (hmy - ny) * (hmy - ny) < 28.0 * 28.0")
+            world_p
+                .matches(
+                    "let hov = (hmx - nx) * (hmx - nx) + (hmy - ny) * (hmy - ny) < 28.0 * 28.0;"
+                )
                 .count(),
             1,
-            "节点 hover 命中门恰 1"
+            "节点 hover 命中门恰 1（v1.16.55 UX 批随批改写 hov 提取款）"
+        );
+        assert_eq!(
+            world_p
+                .matches("&& (hmx - nx) * (hmx - nx) + (hmy - ny) * (hmy - ny) < 28.0 * 28.0")
+                .count(),
+            0,
+            "旧内联命中门形态零残留（v1.16.55 UX 批改写）"
         );
         // 收功补投行恰 1+modal_anim 0.18 置值口族 6 恰（补投前 5）
         assert_eq!(
@@ -7164,5 +7247,190 @@ mod v11671_perform_pins {
         // 两端稳态复断言（照 v11668 款——brk_veil_a 三角包络契约不破）
         assert_eq!(brk_veil_a(0.0), 0.0, "brk_veil_a(0)=0 稳态");
         assert_eq!(brk_veil_a(1.0), 0.0, "brk_veil_a(1)=0 稳态");
+    }
+}
+
+// ================= v1.16.55 演出包㊲㊳+UX 沉浸批钉测 =================
+// 模组名注：v11645..v11673 全链占用（占用链见 v11658/v11660/v11663/v11665/
+// v11667/v11669/v11670/v11671/v11672 头注）——v11673 已被 v11673_seg28_tests
+// （game.rs，段二十八扩池批施工单二）占用，本批钉测模块名顺延 v11674，内容版
+// 本以本头注 v1.16.55 为准（占用链纪律照 v11654/v11667/v11671 头注款）。钉面：
+// ①㊲ 帆影全链（包装 fn 恰 1/world.rs 调用全参串恰 1/复用 exp_return 零新态
+// ——main 递减口仍恰 1/save.rs 续零；局部命名 er_s 错开 v11659 ㉗ 契约三计数
+// 零改动旁证照头注备案）②㊳ 页签微动效四件套（常量/字段/生产构造器/递减口恰
+// 1+置值口恰 1+位点序 set>shop_tab 赋值照 v11671 set>early 款+消费恰 1+save.rs
+// 双名零引用）③UX 沉浸批六处（继承出口钮/收功钮 accent 化、节点 hov 布尔提取
+// 与 gate&&hov 提色、浮现相位步距 0.04→0.05 零残留、确认钮问号全角统一、藏经
+// 阁说明行 y120）④brk_veil_a 两端稳态复断言照 v11668 款。
+#[cfg(test)]
+mod v11674_ux_perform_pins {
+    use super::*;
+
+    fn prod_of(fname: &str) -> String {
+        let root = env!("CARGO_MANIFEST_DIR");
+        let src = std::fs::read_to_string(std::path::Path::new(root).join("src").join(fname))
+            .unwrap_or_else(|e| panic!("读 src/{} 失败：{}", fname, e));
+        // 行首 #[cfg(test)] 起至行首顶格 } 止滤测试区（照 v11668 prod 款）
+        let mut out = String::new();
+        let mut skip = false;
+        for line in src.lines() {
+            if line.starts_with("#[cfg(test)]") {
+                skip = true;
+                continue;
+            }
+            if skip && line == "}" {
+                skip = false;
+                continue;
+            }
+            if !skip {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+        out
+    }
+
+    // ── ㊲ 帆影+㊳ 页签微动效全链钉 ──
+    #[test]
+    fn sail_and_tab_perform_pins() {
+        let draw_p = prod_of("draw.rs");
+        let game_p = prod_of("game.rs");
+        let main_p = prod_of("main.rs");
+        let world_p = prod_of("world.rs");
+        let save_p = prod_of("save.rs");
+        // ㊲ 包装 fn 与调用口恰 1
+        assert_eq!(
+            draw_p.matches("pub fn draw_return_sail").count(),
+            1,
+            "㊲ draw_return_sail 包装 fn 恰 1"
+        );
+        assert_eq!(
+            world_p
+                .matches("crate::draw::draw_return_sail(g, 8.0, 60.0, 1264.0, 480.0);")
+                .count(),
+            1,
+            "㊲ world.rs 调用全参串恰 1（世界图消费口）"
+        );
+        // ㊲ 复用 exp_return 零新态：main 递减口仍恰 1、save.rs 续零
+        assert_eq!(
+            main_p.matches("if g.exp_return > 0.0 {").count(),
+            1,
+            "㊲ 复用计时——㉗ 递减口仍恰 1（零新递减）"
+        );
+        assert_eq!(save_p.matches("exp_return").count(), 0, "㊲ save.rs exp_return 续零");
+        // ㊲ 局部命名 er_s 三计数恰 1 + v11659 ㉗ 契约三计数零改动（命名错开旁证）
+        assert_eq!(draw_p.matches("let er_s = g.exp_return;").count(), 1, "㊲ er_s 绑定恰 1");
+        assert_eq!(draw_p.matches("if er_s <= 0.0 {").count(), 1, "㊲ er_s 早退门恰 1");
+        assert_eq!(
+            draw_p.matches("er_s / crate::game::EXP_RETURN_T").count(),
+            2,
+            "㊲ er_s 相位恰 2（sail 内 α 与 prog 双算同源同一口——照 v11659 ㉗ 消费口恰 2 款）"
+        );
+        assert_eq!(
+            draw_p.matches("er / crate::game::EXP_RETURN_T").count(),
+            2,
+            "v11659 ㉗ 契约零改动：er 相位恰 2（draw_return_beam 内 α 与 prog）"
+        );
+        assert_eq!(
+            draw_p.matches("if er <= 0.0 {").count(),
+            1,
+            "v11659 ㉗ 契约零改动：er 早退门恰 1（er_s 不撞子串照头注备案）"
+        );
+        // ㊳ 四件套：常量/字段/生产构造器/递减口恰 1
+        assert_eq!(
+            game_p.matches("pub const TAB_PING_T: f32 = 0.35;").count(),
+            1,
+            "㊳ TAB_PING_T 常量恰 1"
+        );
+        assert_eq!(game_p.matches("pub shop_ping: f32,").count(), 1, "㊳ shop_ping 字段恰 1");
+        assert_eq!(
+            game_p.matches("shop_ping: 0.0,").count(),
+            1,
+            "㊳ 生产构造器 Default 恰 1（prod 面；game.rs 测试夹具第二处被滤——照 v11668 款）"
+        );
+        assert_eq!(
+            main_p.matches("if g.shop_ping > 0.0 {").count(),
+            1,
+            "㊳ 递减口恰 1（主循环 shop_ping 块）"
+        );
+        // ㊳ 置值口恰 1 + 位点序 set>shop_tab 赋值（照 v11671 set>early 款）
+        let set_needle = "g.shop_ping = crate::game::TAB_PING_T;";
+        assert_eq!(draw_p.matches(set_needle).count(), 1, "㊳ 置值口恰 1（页签切换同帧旁置）");
+        let tab_at = draw_p
+            .find("g.shop_tab = i as u8;")
+            .expect("㊳ shop_tab 赋值行在位");
+        assert_eq!(
+            draw_p.matches("g.shop_tab = i as u8;").count(),
+            1,
+            "㊳ shop_tab 赋值行自身恰 1（防第二写点使位点序失守）"
+        );
+        let set_at = draw_p.find(set_needle).expect("㊳ 置值行在位");
+        assert!(
+            set_at > tab_at,
+            "㊳ 位点序：置值须在 shop_tab 赋值之后（同帧旁置守锚防挪外层——照 ㉕/㊱ set>early 款）"
+        );
+        // ㊳ 消费口恰 2 + save.rs 双名零引用
+        assert_eq!(
+            draw_p
+                .matches("g.shop_ping / crate::game::TAB_PING_T")
+                .count(),
+            2,
+            "㊳ 消费口恰 2（选中页签下划线横扫亮带内 α 与 prog 双算同源同一口——照 v11659 ㉗ 消费口恰 2 款）"
+        );
+        assert_eq!(save_p.matches("shop_ping").count(), 0, "㊳ save.rs 零引用——shop_ping");
+        assert_eq!(save_p.matches("TAB_PING_T").count(), 0, "㊳ save.rs 零引用——TAB_PING_T");
+        // 包络两端稳态复断言（照 v11668 款——brk_veil_a 三角包络契约不破）
+        assert_eq!(brk_veil_a(0.0), 0.0, "brk_veil_a(0)=0 稳态");
+        assert_eq!(brk_veil_a(1.0), 0.0, "brk_veil_a(1)=0 稳态");
+    }
+
+    // ── UX 沉浸批六处钉 ──
+    #[test]
+    fn ux_polish_pins() {
+        let draw_p = prod_of("draw.rs");
+        let world_p = prod_of("world.rs");
+        // 继承出口钮/收功钮 accent 化（button_accent 调用+末参 accent=true 形态
+        // 串恰 1——标签串各自全库恰 1 保双钮判定无歧义）
+        assert_eq!(draw_p.matches("\"带 着 造 化 醒 来\",").count(), 1, "继承出口钮标签恰 1");
+        assert_eq!(draw_p.matches("\"收功\", Some(\"归于现实 · 落盘\")").count(), 1, "收功钮标签+副标形态恰 1");
+        let wake_at = draw_p.find("\"带 着 造 化 醒 来\",").expect("继承出口钮行在位");
+        let wake_call = draw_p[..wake_at].rfind("button_accent(").expect("继承出口钮 button_accent 调用在标签前");
+        let wake_seg = &draw_p[wake_call..wake_at];
+        assert!(
+            wake_seg.len() < 220,
+            "继承出口钮 button_accent 与标签须同调用块（<220 字符窗口）"
+        );
+        assert_eq!(
+            draw_p.matches("button_accent(490.0, 420.0, 300.0, 64.0, \"收功\", Some(\"归于现实 · 落盘\"), true, true)").count(),
+            1,
+            "收功钮 accent 化全参形态恰 1"
+        );
+        // 节点 hover 布尔提取 + gate&&hov 提色（let hov 提取恰 1 由 v11662
+        // ux_four_static_pins 随批改写款续守勿双写——本模组只钉换名门与提色面）
+        assert_eq!(world_p.matches("if gate && sel != i && hov {").count(), 1, "hover 光晕门换名复用恰 1");
+        assert_eq!(
+            world_p.matches("if hot || (gate && hov) { C_GOLD } else { C_TEXT }").count(),
+            1,
+            "节点名提色 hot||(gate&&hov) 恰 1"
+        );
+        // 浮现相位步距 0.05 同步两处、0.04 零残留
+        assert_eq!(
+            draw_p.matches("i as f32 * 0.05").count(),
+            3,
+            "相位步距 0.05 恰 3（UX 批 dur+seg_a 两处新增同步 + ㉕ market_ping 六行错峰既有 1 处照 v11656 消费计数注缘由款）"
+        );
+        assert_eq!(draw_p.matches("i as f32 * 0.04").count(), 0, "旧步距 0.04 零残留");
+        // 确认钮问号全角统一（全角恰 1×2、半角零残留）
+        assert_eq!(
+            draw_p.matches("150.0, 40.0, \"确认求购？\"", ).count(),
+            1,
+            "确认求购钮全角问号恰 1"
+        );
+        assert_eq!(draw_p.matches("\"确认献祭？\".to_string()").count(), 1, "确认献祭钮全角问号恰 1");
+        assert_eq!(draw_p.matches("确认求购?").count(), 0, "半角问号零残留——求购");
+        assert_eq!(draw_p.matches("确认献祭?").count(), 0, "半角问号零残留——献祭");
+        // 藏经阁说明行 y120（恰 1+旧值 124 零残留——该形态串全库唯一）
+        assert_eq!(draw_p.matches("120.0, 14,").count(), 1, "藏经阁说明行 y120 恰 1");
+        assert_eq!(draw_p.matches("124.0, 14,").count(), 0, "说明行旧 y124 形态零残留");
     }
 }
