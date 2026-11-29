@@ -150,6 +150,8 @@ def main():
     seg27 = parse_const(data_txt, "EV_SEG27")
     # v1.16.55 段二十八扩池：EV_SEG28=404 快照段界（v1.16.54 段二十七预建本批引用）
     seg28 = parse_const(data_txt, "EV_SEG28")
+    # v1.16.56 段二十九扩池：EV_SEG29=407 快照段界（v1.16.55 段二十八预建本批引用）
+    seg29 = parse_const(data_txt, "EV_SEG29")
     b1 = parse_inc_base("TXT_NAME_BASE")
     b2 = parse_inc_base("TXT_NAME2_BASE")
     b3 = parse_inc_base("TXT_NAME3_BASE")
@@ -195,6 +197,8 @@ def main():
     b27 = parse_inc_base("TXT_NAME27_BASE")
     # v1.16.55 段二十八扩池：段二十八基址 TXT_NAME28_BASE
     b28 = parse_inc_base("TXT_NAME28_BASE")
+    # v1.16.56 段二十九扩池：段二十九基址 TXT_NAME29_BASE
+    b29 = parse_inc_base("TXT_NAME29_BASE")
 
     # id -> 名段 N 映射（与 data.rs EvTable base8+base9 双段九段连寻同口径）
     def name_n(eid):
@@ -327,7 +331,13 @@ def main():
         if eid < seg27:
             return b27 + (eid - seg26)
         # v1.16.55 段二十八：EV_SEG28=404 快照段界，段二十八基址 TXT_NAME28_BASE
-        return b28 + (eid - seg27)
+        #（v1.16.56 段二十九：段二十八分支由无卫语句末段 return 改带 if eid<seg28
+        # 卫语句——段二十九开设后段二十八不再末段；新增分支勿替换本行——同上
+        # v1.16.33 段八红线）
+        if eid < seg28:
+            return b28 + (eid - seg27)
+        # v1.16.56 段二十九：EV_SEG29=407 快照段界，段二十九基址 TXT_NAME29_BASE
+        return b29 + (eid - seg28)
 
     # 钉B：名段覆盖断言（真相源逐条可解析、非空、行号=N）
     src_lines = SRC.read_text(encoding="utf-8").splitlines()
@@ -404,14 +414,18 @@ def main():
                         # v1.16.55 段二十八扩池：三新元组追加（旧行零替换照款；
                         # 三卡全散件——special81 检定窗 80 后第二批/三批未到留档）
                         (401, "水盂承滴"), (402, "松烟一锭"),
-                        (403, "拓贩翻刻")):
+                        (403, "拓贩翻刻"),
+                        # v1.16.56 段二十九扩池：三新元组追加（旧行零替换照款；
+                        # 404 special81 检定卡照 386/395 先例 w1 mr2 善入稀有）
+                        (404, "灰字问心"), (405, "印泥凝朱"),
+                        (406, "蛀卷充珍")):
         if names.get(_eid) != _want:
             raise SystemExit("FATAL 钉B-2 名段内容钉失败: id%d → %r (期望 %r)"
                              % (_eid, names.get(_eid), _want))
     # v1.16.39 遗留清账：段十二/十三/十四补中钉（354/357/360）——首尾钉升全钉，
     # 段八起 24 卡逐卡内容钉全覆盖（v1.16.38 low「360 居中未单钉」清账；
     # 354/357 同批补齐，三段连钉与段九/十/十一全卡钉口径对齐）
-    print("OK 钉B-2 段八..段二十八内容钉全钉 ✓（338/343/344/348/349/350/351/352/353/354/355/356/357/358/359/360/361/362/363/364/365/366/367/368/369/370/371/372/373/374/375/376/377/378/379/380/381/382/383/384/385/386/387/388/389/390/391/392/393/394/395/396/397/398/399/400/401/402/403）")
+    print("OK 钉B-2 段八..段二十九内容钉全钉 ✓（338/343/344/348/349/350/351/352/353/354/355/356/357/358/359/360/361/362/363/364/365/366/367/368/369/370/371/372/373/374/375/376/377/378/379/380/381/382/383/384/385/386/387/388/389/390/391/392/393/394/395/396/397/398/399/400/401/402/403/404/405/406）")
 
     game_lines = GAME.read_text(encoding="utf-8").splitlines()
     st, en = build_event_span(game_lines)
@@ -499,11 +513,12 @@ def main():
     # v1.16.53 段二十六：随批 +1 到 seg1..seg25/b1..b26（照 v1.16.52 口径）
     # v1.16.54 段二十七：随批 +1 到 seg1..seg26/b1..b27（照 v1.16.53 口径）
     # v1.16.55 段二十八：随批 +1 到 seg1..seg27/b1..b28（照 v1.16.54 口径）
+    # v1.16.56 段二十九：随批 +1 到 seg1..seg28/b1..b29（照 v1.16.55 口径）
     print(
-        "OK 钉B 名段覆盖 ✓（N_EVENTS=%d 段界 %d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d 基址 %d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d）"
+        "OK 钉B 名段覆盖 ✓（N_EVENTS=%d 段界 %d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d 基址 %d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d/%d）"
         % (n_events, seg1, seg2, seg3, seg4, seg5, seg6, seg7, seg8, seg9, seg10,
-           seg11, seg12, seg13, seg14, seg15, seg16, seg17, seg18, seg19, seg20, seg21, seg22, seg23, seg24, seg25, seg26, seg27,
-           b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, b28)
+           seg11, seg12, seg13, seg14, seg15, seg16, seg17, seg18, seg19, seg20, seg21, seg22, seg23, seg24, seg25, seg26, seg27, seg28,
+           b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17, b18, b19, b20, b21, b22, b23, b24, b25, b26, b27, b28, b29)
     )
     print("title_recheck 全绿")
 

@@ -33,8 +33,8 @@
 # 2684/2687，与 data.rs EV_SEG12=356 快照常量同批登记（v1.16.36 正文收编至
 # N2683 故段十三顺延；另手写检定副标行 N2690「受缶一问」不入名/简段），故段
 # 十三起于 2684。
-# 对账：段行数 == EVENTS 行数 == 404（v1.16.55 段二十八扩池随批 401→404；
-# v1.16.54 旧值 401、上轮 v1.16.36 旧值 359 顺笔回写）、NAMES 去「·续」后互异、
+# 对账：段行数 == EVENTS 行数 == 407（v1.16.56 段二十九扩池随批 404→407；
+# v1.16.55 旧值 404、上轮 v1.16.36 旧值 359 顺笔回写）、NAMES 去「·续」后互异、
 # 基址段界内。只读。
 import io
 import re
@@ -147,6 +147,9 @@ _SEG27 = 401
 # v1.16.55 段二十八开设：EV_SEG28=404 快照段界（本批预建下批引用；照 v1.16.48
 # 修直纪律 _SEGN=EV_SEGN 一一对应，勿把新 N_EVENTS 写进 _SEG）
 _SEG28 = 404
+# v1.16.56 段二十九开设：EV_SEG29=407 快照段界（本批预建下批引用；照 v1.16.48
+# 修直纪律 _SEGN=EV_SEGN 一一对应，勿把新 N_EVENTS 写进 _SEG）
+_SEG29 = 407
 # v1.16.36 单5 low 清账：对账段数常量（段一..段十五）——标签行随此动态写，
 # 下批扩段十六时随批 +1（勘察建议「随段数常量动态改写」款）
 # v1.16.40 单3 扩段十五：SEGS_COUNT 14→15 随批
@@ -163,7 +166,8 @@ _SEG28 = 404
 # v1.16.53 段二十六扩池：SEGS_COUNT 25→26 随批
 # v1.16.54 段二十七扩池：SEGS_COUNT 26→27 随批
 # v1.16.55 段二十八扩池：SEGS_COUNT 27→28 随批
-SEGS_COUNT = 28
+# v1.16.56 段二十九扩池：SEGS_COUNT 28→29 随批
+SEGS_COUNT = 29
 _name2 = re.search(r"pub static TXT_NAME2_BASE: u32 = (\d+);", inc)
 _brief2 = re.search(r"pub static TXT_BRIEF2_BASE: u32 = (\d+);", inc)
 _name3 = re.search(r"pub static TXT_NAME3_BASE: u32 = (\d+);", inc)
@@ -295,6 +299,11 @@ _name28 = re.search(r"pub static TXT_NAME28_BASE: u32 = (\d+);", inc)
 _brief28 = re.search(r"pub static TXT_BRIEF28_BASE: u32 = (\d+);", inc)
 name28_base = int(_name28.group(1)) if _name28 else None
 brief28_base = int(_brief28.group(1)) if _brief28 else None
+# v1.16.56 段二十九扩池：段二十九基址提取（照段二十八随批款）
+_name29 = re.search(r"pub static TXT_NAME29_BASE: u32 = (\d+);", inc)
+_brief29 = re.search(r"pub static TXT_BRIEF29_BASE: u32 = (\d+);", inc)
+name29_base = int(_name29.group(1)) if _name29 else None
+brief29_base = int(_brief29.group(1)) if _brief29 else None
 
 
 def _seg_rows(base, base2, base3, base4, base5, base6, base7, base8, base9,
@@ -304,7 +313,9 @@ def _seg_rows(base, base2, base3, base4, base5, base6, base7, base8, base9,
               # v1.16.54 段二十七扩池：函数签名随批 +1 参 base27（照 base26 随批款）
               base27,
               # v1.16.55 段二十八扩池：函数签名随批 +1 参 base28（照 base27 随批款）
-              base28, n):
+              base28,
+              # v1.16.56 段二十九扩池：函数签名随批 +1 参 base29（照 base28 随批款）
+              base29, n):
     """段一 0..min(n,291) + 段二..段十四续号（扩池批）；返回行号列表"""
     out = [base + i for i in range(min(n, _SEG1))]
     if n > _SEG1:
@@ -434,22 +445,30 @@ def _seg_rows(base, base2, base3, base4, base5, base6, base7, base8, base9,
         out += [base27 + k for k in range(min(n, _SEG27) - _SEG26)]
     if n > _SEG27:
         assert base28 is not None, "扩池后段二十八基址缺失（pack_text.py 未登记）"
-        # v1.16.55 段二十八开设：段二十八无界末段（下批扩段二十九时改有界）
-        out += [base28 + k for k in range(n - _SEG27)]
+        # v1.16.56 段二十九红线：段二十八由无界末段改有界（段二十九开设后段
+        # 二十八不再末段——旧行为 n−_SEG27 在扩池后会把段二十九行错读进段二
+        # 十八，照 v1.16.55 段二十七块同款纪律）
+        out += [base28 + k for k in range(min(n, _SEG28) - _SEG27)]
+    if n > _SEG28:
+        assert base29 is not None, "扩池后段二十九基址缺失（pack_text.py 未登记）"
+        # v1.16.56 段二十九开设：段二十九无界末段（下批扩段三十时改有界）
+        out += [base29 + k for k in range(n - _SEG28)]
     return out
 brief_base = int(re.search(r"pub static TXT_BRIEF_BASE: u32 = (\d+);", inc).group(1))
 
 tables = {}
-for tname, base, base2, base3, base4, base5, base6, base7, base8, base9, base10, base11, base12, base13, base14, base15, base16, base17, base18, base19, base20, base21, base22, base23, base24, base25, base26, base27, base28 in (
-        ("EVENT_NAMES", name_base, name2_base, name3_base, name4_base, name5_base, name6_base, name7_base, name8_base, name9_base, name10_base, name11_base, name12_base, name13_base, name14_base, name15_base, name16_base, name17_base, name18_base, name19_base, name20_base, name21_base, name22_base, name23_base, name24_base, name25_base, name26_base, name27_base, name28_base),
-        ("EVENT_BRIEF", brief_base, brief2_base, brief3_base, brief4_base, brief5_base, brief6_base, brief7_base, brief8_base, brief9_base, brief10_base, brief11_base, brief12_base, brief13_base, brief14_base, brief15_base, brief16_base, brief17_base, brief18_base, brief19_base, brief20_base, brief21_base, brief22_base, brief23_base, brief24_base, brief25_base, brief26_base, brief27_base, brief28_base)):
+for tname, base, base2, base3, base4, base5, base6, base7, base8, base9, base10, base11, base12, base13, base14, base15, base16, base17, base18, base19, base20, base21, base22, base23, base24, base25, base26, base27, base28, base29 in (
+        ("EVENT_NAMES", name_base, name2_base, name3_base, name4_base, name5_base, name6_base, name7_base, name8_base, name9_base, name10_base, name11_base, name12_base, name13_base, name14_base, name15_base, name16_base, name17_base, name18_base, name19_base, name20_base, name21_base, name22_base, name23_base, name24_base, name25_base, name26_base, name27_base, name28_base, name29_base),
+        ("EVENT_BRIEF", brief_base, brief2_base, brief3_base, brief4_base, brief5_base, brief6_base, brief7_base, brief8_base, brief9_base, brief10_base, brief11_base, brief12_base, brief13_base, brief14_base, brief15_base, brief16_base, brief17_base, brief18_base, brief19_base, brief20_base, brief21_base, brief22_base, brief23_base, brief24_base, brief25_base, brief26_base, brief27_base, brief28_base, brief29_base)):
     entries = []
     for n in _seg_rows(base, base2, base3, base4, base5, base6, base7, base8,
                        base9, base10, base11, base12, base13, base14, base15, base16, base17, base18, base19, base20, base21, base22, base23, base24, base25, base26,
                        # v1.16.54 段二十七扩池：调用点随批 +1 实参 base27（照 base26 随批款）
                        base27,
                        # v1.16.55 段二十八扩池：调用点随批 +1 实参 base28（照 base27 随批款）
-                       base28, n_events):
+                       base28,
+                       # v1.16.56 段二十九扩池：调用点随批 +1 实参 base29（照 base28 随批款）
+                       base29, n_events):
         assert n in rows, f"{tname} 段缺行 N={n}（基址漂移/收编段不齐）"
         val = decode_raw(rows[n])
         assert val is not None, f"{tname} N={n} 不可解码"
@@ -476,6 +495,8 @@ for tname, base, base2, base3, base4, base5, base6, base7, base8, base9, base10,
           "base27", base27,
           # v1.16.55 段二十八：打印行随扩段 +1 列 base28（同上款）
           "base28", base28,
+          # v1.16.56 段二十九：打印行随扩段 +1 列 base29（同上款）
+          "base29", base29,
           "rows", len(entries), "aligned:",
           # v1.16.48：aligned 去硬编码 380 改随 N_EVENTS 动态（380 硬编码在
           # 扩池批每轮过期，且曾掩盖 _SEG 错位巧合——对账本身即行数全等断言）
@@ -556,7 +577,10 @@ for tname in ("EVENT_NAMES", "EVENT_BRIEF"):
         r"\s*base27: \w+ as u16," + _C + r"\s*len27: \(?\w+ - \w+\)? as u16," + _C +
         # v1.16.55 段二十八扩段：base28/len28 双段登记随批（len27 本批改差兑现
         # (EV_SEG27−EV_SEG26)，正则两形态通吃——同上款）
-        r"\s*base28: \w+ as u16," + _C + r"\s*len28: \(?\w+ - \w+\)? as u16,\s*\};"
+        # v1.16.56 段二十九扩段：base29/len29 双段登记随批（len28 本批改差兑现
+        # (EV_SEG28−EV_SEG27)，正则两形态通吃——同上款）
+        r"\s*base28: \w+ as u16," + _C + r"\s*len28: \(?\w+ - \w+\)? as u16," + _C +
+        r"\s*base29: \w+ as u16," + _C + r"\s*len29: \(?\w+ - \w+\)? as u16,\s*\};"
     )
     m = re.search(pat, src)
     assert m, f"{tname} EvTable 声明缺失"
@@ -640,8 +664,10 @@ _nize_slots = [int(x) for x in re.findall(r"\d+", _nize_body)]
 # 副标「合卷一问」N2885 启用槽 79）
 # v1.16.53 段二十六：槽数 80→81 随批（special 覆盖 0..=80——朱点回访 395 检定
 # 副标「朱点复勘」N2932 启用槽 80）
-assert len(_nize_slots) == _nize_size == 81, (
-    f"SPECIAL_SUB 槽数 {len(_nize_slots)}/{_nize_size} != 81（special 覆盖 0..=80；扩臂须同步改表）")
+# v1.16.56 段二十九：槽数 81→82 随批（special 覆盖 0..=81——灰字问心 404 检定
+# 副标「对灰一问」N2979 启用槽 81）
+assert len(_nize_slots) == _nize_size == 82, (
+    f"SPECIAL_SUB 槽数 {len(_nize_slots)}/{_nize_size} != 82（special 覆盖 0..=81；扩臂须同步改表）")
 # v1.16.37 单2 槽 76 启用（哑缶一声 356 检定副标「受缶一问」N2690 手写行）：
 # 原断言 0/19/76 三槽同值兜底随启用过时——改钉 0/19 兜底 + 76 启用值反向钉
 #（2690 N 不变号纪律下稳定；误改回兜底当场红）
@@ -661,6 +687,9 @@ assert _nize_slots[79] != _nize_slots[0] and _nize_slots[79] == 2885, (
 # v1.16.53 槽 80 启用（朱点回访 395 检定副标「朱点复勘」N2932 手写行）
 assert _nize_slots[80] != _nize_slots[0] and _nize_slots[80] == 2932, (
     f"SPECIAL_SUB 槽 80 应为启用值 2932（朱点复勘），实为 {_nize_slots[80]}")
+# v1.16.56 槽 81 启用（灰字问心 404 检定副标「对灰一问」N2979 手写行）
+assert _nize_slots[81] != _nize_slots[0] and _nize_slots[81] == 2979, (
+    f"SPECIAL_SUB 槽 81 应为启用值 2979（对灰一问），实为 {_nize_slots[81]}")
 for _n in _nize_slots:
     assert _n in rows, f"SPECIAL_SUB N={_n} 缺行"
     _v = decode_raw(rows[_n])

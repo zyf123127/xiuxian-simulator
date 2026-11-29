@@ -890,6 +890,34 @@ pub fn draw_return_sail(g: &Game, x: f32, y: f32, w: f32, h: f32) {
     draw_line(sx + 9.0, sy - 12.0, sx + 9.0, sy - 3.0, 1.0, col); // 桅
 }
 
+// v1.16.56 演出包㊴ 破境落印·境界朱印（现实左栏消费口）：复用㉚ brk_bell 计时
+// 零新状态零 main 零 save（brk_bell/BRK_BELL_T 链 game.rs:1639/:214/main.rs
+// 递减、v11662 契约钉零改动）——破境成功同窗（㉚ 主环=现实日志面板+⑭ 横幅），
+// 左栏境界名左侧钤一方朱印随 prog 渐显似「落定」。与㉚/⑭ 三异：区域左栏局地
+// vs 日志面板主环/全屏横幅、形态钤印框角 vs 同心外扩环/横幅震颤、次序渐显落定
+// vs 即时脉冲。相位纯函数 k=brk_bell/T 走 brk_veil_a 三角包络共用单源勿双写
+//（k=1 置值帧与 k=0 稳态包络两端均 0——首帧不弹入、稳态零像素逐比特恒等），
+// α≤0.20 宾位照㊲ 帆影同窗分层先例 draw.rs:862-874；印位左镜像带 (24,228) 18×18
+//（几何复核：面板边框 x≤10、magic_circle 左缘 cx−68.8=119.2、境界名 20px 居中
+// 左缘≈108、称号 y258/修为条 y274/属性区 y298——全域净空≥8px 有界）；形=外框
+// 18×18 2px+四角点 2×2 五原语（零新图片资产零新字形），色 C_SEAL 独立色位；
+// 落定位移 y+2×k（置值帧沉 2px 随包络回升似钤压回弹），位移全域有界。稳态
+// bell==0 → seal_a=0.0 早退不落像素（render_left &Game 只读零借用冲突照㉒
+// :2203 备案款）
+pub fn draw_realm_seal(g: &Game) {
+    let seal_a = 0.20 * brk_veil_a(g.brk_bell / crate::game::BRK_BELL_T);
+    if seal_a <= 0.0 {
+        return;
+    }
+    let k = (g.brk_bell / crate::game::BRK_BELL_T).clamp(0.0, 1.0);
+    let dy = 2.0 * k;
+    let c = fade(C_SEAL, seal_a);
+    draw_rectangle_lines(24.0, 228.0 + dy, 18.0, 18.0, 2.0, c);
+    for corner in [(26.0f32, 230.0f32), (38.0, 230.0), (26.0, 242.0), (38.0, 242.0)] {
+        draw_rectangle(corner.0, corner.1 + dy, 2.0, 2.0, c);
+    }
+}
+
 // v1.16.52 演出包㉜ 山河图·节点抵达踏痕（世界图消费口）：travel 唯一抵达口置
 // 值 arrive_t→玩家标记旁两圈同心圆环金踏痕脉冲（照㉖ draw_depart_beam/㉗
 // draw_return_beam 世界图消费口包装 fn 先例——brk_veil_a/fade 单源在 draw.rs，
@@ -2172,6 +2200,30 @@ fn render_left(g: &Game, l: &Life, art: &Art, show_neme: bool) {
         l.seclusion.is_some(),
         portrait_tier(l.realm),
     );
+    // v1.16.56 演出包㊵ 周天闭关·云气弧（头注见下）：meditating 既有 bool 门控
+    // 零新态、相位纯函数 g.time、关态零像素逐比特恒等
+    if l.seclusion.is_some() {
+        // 形态=左右两条 sin 分段云气弧（draw_line 12 段折线非点非环，与
+        // draw_aura_motes 上升点尘/draw_magic_circle 旋转刻度三异）；左弧带
+        // x∈[52,104] 避㊴ 朱印带 x≤45、右弧带 x∈[286,356] 避 magic_circle 横缘
+        // [119.2,256.8] 与 aura_motes 极值 x≈282；y=215±22sin∈[193,237]（称号
+        // y258/修为条 y274/属性区 y298 净空全域有界）。α=0.10×(0.6+0.4sin)∈
+        // [0.02,0.10] 常驻微光（非 brk_veil 包络——彼演出窗此状态门控），色
+        // C_MIST 独立色位；相位纯函数 g.time·0.5+nx·0.013 空间波数无自增相位
+        let mist_a = 0.10 * (0.6 + 0.4 * (g.time * 0.5 * std::f32::consts::PI).sin());
+        for (arc_x0, arc_x1, arc_ph) in [(52.0f32, 104.0f32, 0.0f32), (286.0, 356.0, 1.3)] {
+            let seg_n = 12.0f32;
+            let mut px = arc_x0;
+            let mut py = 215.0 + 22.0 * (g.time * 0.5 + arc_ph).sin();
+            for seg_k in 1..=12 {
+                let nx = arc_x0 + (arc_x1 - arc_x0) * (seg_k as f32) / seg_n;
+                let ny = 215.0 + 22.0 * (g.time * 0.5 + arc_ph + nx * 0.013).sin();
+                draw_line(px, py, nx, ny, 1.5, fade(C_MIST, mist_a));
+                px = nx;
+                py = ny;
+            }
+        }
+    }
     // v1.14.0 立绘焕新时刻：跨相破境金环闪光——tier_flash 1.5→0，环自 0.6r 外扩渐隐
     //（会话态，旧档载入恒 0 不触发；双环内亮外淡与修士本体光环同构）
     if g.tier_flash > 0.0 {
@@ -2193,6 +2245,9 @@ fn render_left(g: &Game, l: &Life, art: &Art, show_neme: bool) {
         );
     }
     txt_c(&realm_full_name(l), cx, 236.0, 20, col_realm(l.realm));
+    // v1.16.56 演出包㊴ 破境落印·境界朱印：brk_bell 同窗钤印渐显（包装 fn 与稳
+    // 态早退见 draw_realm_seal 头注）
+    draw_realm_seal(g);
     txt_c(&format!("『{}』", g.worn_title_of()), cx, 258.0, 14, C_GOLD);
     let need = qi_need(l);
     let frac = (l.qi / need) as f32;
@@ -2509,6 +2564,26 @@ pub fn draw_draft(g: &mut Game, art: &Art) {
     ) {
         g.play(crate::sounds::Which::Ding);
         g.launch_sim();
+    }
+    // v1.16.56 按钮花样（勘察六推荐可落）：落笔钮 ready 门控内底 3px 呼吸微光线
+    // ——「选好可落笔」语言补缺（照主菜单 toggle on 态下划线 draw.rs:1504-1515
+    // 款同语：内联 from_rgba(255,244,200,呼吸) 零新色位零字形零状态，g.time 常
+    // 驻时钟照 magic_circle 先例）。ready=false 零像素逐比特恒等；ready=true 常
+    // 驻呼吸纯 g.time 相位（几何 y=540+52−3=589..592 钮内底，与副标带基线 y≈566
+    // 净空 ~20px 无叠字；与㉓ 落笔环 launch_sim 后天然不同窗无双脉冲）
+    if ready {
+        draw_rectangle(
+            V_W * 0.5 - 140.0,
+            540.0 + 52.0 - 3.0,
+            280.0,
+            3.0,
+            Color::from_rgba(
+                255,
+                244,
+                200,
+                (255.0 * (0.7 + 0.3 * (g.time * 2.4).sin())) as u8,
+            ),
+        );
     }
     version_mark();
 }
@@ -6392,10 +6467,12 @@ mod v11659_ux_immersion_tests {
         // v1.16.51 UX 沉浸批随批改写：加亮段改常驻呼吸（0.7+0.3×sin 照 world.rs:738
         // 呼吸语言），旧「Color::from_rgba(255, 244, 200, 255) 恰 2」断言随批改扫
         // 呼吸串（照 v11658 len 钉批间滚动先例；charpanel 侧恰 1 补钉落 v11662）
+        // v1.16.56 施工单四随批：呼吸串恰 8→9（天赍落笔钮 ready 门控内底呼吸微光
+        // 线同语 +1——照 v1.16.53 toggle 段同批同语 +2 先例，同语防半改）
         assert_eq!(
             draw_p.matches("(255.0 * (0.7 + 0.3 * (g.time * 2.4).sin())) as u8").count(),
-            8,
-            "UX③ 页签加亮段 draw.rs 呼吸串恰 8（v1.16.52 UX② 四组同语补全：坊市/行囊+烙印/帮助/指引/模拟速度；v1.16.53 施工单四 toggle 呼吸段同语 +2——音乐/音效下划线照选中条款，同批同语防半改）"
+            9,
+            "UX③ 页签加亮段 draw.rs 呼吸串恰 9（v1.16.52 UX② 四组同语补全：坊市/行囊+烙印/帮助/指引/模拟速度；v1.16.53 施工单四 toggle 呼吸段同语 +2——音乐/音效下划线；v1.16.56 施工单四落笔钮微光同语 +1）"
         );
         let char_p = prod_of("charpanel.rs");
         // v1.16.51 UX 沉浸批随批改写（同上 draw 侧缘由）：charpanel 侧呼吸串恰 1
@@ -6595,8 +6672,9 @@ mod v11662_ask_ink_tests {
         let world_p = prod_of("world.rs");
         // CHECK_SPECIALS 单源：声明恰 1/消费恰 2（采样门+accent 臂）——
         // v1.16.53 段二十六随批：special80 启用 [u8; 12]→[u8; 13] 字面随批
+        // v1.16.56 段二十九随批：special81 启用 [u8; 13]→[u8; 14] 字面随批
         assert_eq!(
-            game_p.matches("pub const CHECK_SPECIALS: [u8; 13]").count(),
+            game_p.matches("pub const CHECK_SPECIALS: [u8; 14]").count(),
             1,
             "CHECK_SPECIALS 声明恰 1（单源）"
         );
@@ -7432,5 +7510,135 @@ mod v11674_ux_perform_pins {
         // 藏经阁说明行 y120（恰 1+旧值 124 零残留——该形态串全库唯一）
         assert_eq!(draw_p.matches("120.0, 14,").count(), 1, "藏经阁说明行 y120 恰 1");
         assert_eq!(draw_p.matches("124.0, 14,").count(), 0, "说明行旧 y124 形态零残留");
+    }
+}
+
+// ================= v1.16.56 演出包㊴㊵+按钮花样钉测（施工单四） =================
+// 模组名注：v11645..v11675 全链占用（占用链见 v11658/v11660/v11663/v11665/
+// v11667/v11669/v11670/v11671/v11672/v11673/v11675 头注）——v11676 已被
+// v11676_seg29_tests（game.rs，段二十九扩池+special81 检定窗落地批施工单二）
+// 占用，本批钉测模块名顺延 v11677，内容版本以本头注 v1.16.56 为准（占用链纪
+// 律照 v11654/v11672/v11674 头注款）。
+// 钉面：①㊴ draw_realm_seal 包装 fn 恰 1+render_left 消费恰 1+稳态早退门恰 1
+//（brk_bell==0 零像素逐比特恒等）+复用 brk_bell 零新态（v11662 契约钉置值恰 3
+// /递减恰 1 零改动旁证——本批零新置值口零新递减口）②㊵ 闭关门控串恰 1（if 形
+// 态——draw_cultivator 第 7 参参数形态不同字面零碰撞）+相位纯函数 time 直用
+// ③天赍落笔微光 ready 门控恰 1（多行形态与 :4174 领取钮零碰撞）+几何 y=589
+// ④色位 C_SEAL/C_MIST 声明恰 1+消费恰 1（game.rs 独立色位勿复用契约）⑤包络
+// 两端稳态复断言（照 v11668/v11674 款——brk_veil_a 三角包络契约不破）⑥save.rs
+// 零引用续守（brk_bell 既有名+本批局部名——零新 f32 会话态零新置值零新递减）。
+#[cfg(test)]
+mod v11677_perform_pins {
+    use super::*;
+
+    fn prod_of(fname: &str) -> String {
+        let root = env!("CARGO_MANIFEST_DIR");
+        let src = std::fs::read_to_string(std::path::Path::new(root).join("src").join(fname))
+            .unwrap_or_else(|e| panic!("读 src/{} 失败：{}", fname, e));
+        // 行首 #[cfg(test)] 起至行首顶格 } 止滤测试区（照 v11668 prod 款）
+        let mut out = String::new();
+        let mut skip = false;
+        for line in src.lines() {
+            if line.starts_with("#[cfg(test)]") {
+                skip = true;
+                continue;
+            }
+            if skip && line == "}" {
+                skip = false;
+                continue;
+            }
+            if !skip {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+        out
+    }
+
+    // ── ㊴ 朱印+㊵ 云气弧+落笔微光全链钉 ──
+    #[test]
+    fn perform_seal_mist_pins() {
+        let draw_p = prod_of("draw.rs");
+        let game_p = prod_of("game.rs");
+        let main_p = prod_of("main.rs");
+        let save_p = prod_of("save.rs");
+        // ㊴ 包装 fn 恰 1+render_left 消费恰 1
+        assert_eq!(
+            draw_p.matches("pub fn draw_realm_seal(g: &Game)").count(),
+            1,
+            "㊴ 包装 fn 恰 1"
+        );
+        assert_eq!(
+            draw_p.matches("draw_realm_seal(g);").count(),
+            1,
+            "㊴ render_left 消费恰 1"
+        );
+        // ㊴ 稳态早退门恰 1（brk_bell==0 → seal_a=0 → 零像素逐比特恒等）
+        assert_eq!(
+            draw_p.matches("if seal_a <= 0.0 {").count(),
+            1,
+            "㊴ 稳态早退门恰 1"
+        );
+        // ㊴ 复用零新态旁证：置值恰 3/递减恰 1 零改动（v11662 契约续守）
+        assert_eq!(
+            game_p.matches("self.brk_bell = BRK_BELL_T;").count(),
+            3,
+            "㊴ brk_bell 置值仍恰 3（零新置值口）"
+        );
+        assert_eq!(
+            main_p.matches("if g.brk_bell > 0.0 {").count(),
+            1,
+            "㊴ brk_bell 递减仍恰 1（零新递减口）"
+        );
+        // ㊴ 印框原语恰 1（左镜像带基点 (24,228)——几何复核净空≥8px 全域有界）
+        assert_eq!(
+            draw_p
+                .matches("draw_rectangle_lines(24.0, 228.0 + dy, 18.0, 18.0, 2.0, c);")
+                .count(),
+            1,
+            "㊴ 印框原语恰 1"
+        );
+        // ㊵ 闭关门控恰 1（关态零像素逐比特恒等）
+        assert_eq!(
+            draw_p.matches("if l.seclusion.is_some() {").count(),
+            1,
+            "㊵ 闭关门控恰 1"
+        );
+        // ㊵ 云气弧 draw_line 单口+相位纯函数 time 直用（首段与段内同源双算）
+        assert_eq!(
+            draw_p
+                .matches("draw_line(px, py, nx, ny, 1.5, fade(C_MIST, mist_a));")
+                .count(),
+            1,
+            "㊵ 云气弧 draw_line 单口"
+        );
+        assert_eq!(
+            draw_p.matches("g.time * 0.5 + arc_ph").count(),
+            2,
+            "㊵ 相位纯函数同源双算恰 2（无自增相位）"
+        );
+        // 落笔微光 ready 门控恰 1（多行形态与领取钮 :4174 零碰撞）+几何 y=589
+        assert_eq!(
+            draw_p.matches("if ready {\n        draw_rectangle(").count(),
+            1,
+            "落笔微光 ready 门控恰 1（多行形态）"
+        );
+        assert_eq!(
+            draw_p.matches("540.0 + 52.0 - 3.0,").count(),
+            1,
+            "落笔微光 y=589 几何恰 1"
+        );
+        // 色位声明恰 1+消费恰 1（独立色位勿复用契约）
+        assert_eq!(game_p.matches("pub const C_SEAL: Color").count(), 1, "C_SEAL 声明恰 1");
+        assert_eq!(game_p.matches("pub const C_MIST: Color").count(), 1, "C_MIST 声明恰 1");
+        assert_eq!(draw_p.matches("fade(C_SEAL,").count(), 1, "C_SEAL 消费恰 1");
+        assert_eq!(draw_p.matches("fade(C_MIST,").count(), 1, "C_MIST 消费恰 1");
+        // save.rs 零引用续守（既有名+本批局部名；零新 f32 会话态零新名）
+        assert_eq!(save_p.matches("brk_bell").count(), 0, "brk_bell save.rs 续零");
+        assert_eq!(save_p.matches("seal_a").count(), 0, "㊴ 局部名不入存档");
+        assert_eq!(save_p.matches("mist_a").count(), 0, "㊵ 局部名不入存档");
+        // 包络两端稳态复断言（照 v11668/v11674 款——brk_veil_a 三角包络契约不破）
+        assert_eq!(brk_veil_a(0.0), 0.0, "brk_veil_a(0)=0 稳态");
+        assert_eq!(brk_veil_a(1.0), 0.0, "brk_veil_a(1)=0 稳态");
     }
 }
